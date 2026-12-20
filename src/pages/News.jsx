@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import API_BASE_URL, { resolveAssetUrl } from '../services/api';
+import { Newspaper, Calendar } from 'lucide-react';
+import { CARD_CLASS, EmptyState, StatusBadge } from '../components/dashboard/DashboardUI';
+import { apiFetch, resolveAssetUrl } from '../services/api';
 
-const getCategoryColor = (category) => {
-  if (category === 'Harga Pasar') return 'bg-green-600';
-  if (category === 'Cuaca & Iklim') return 'bg-yellow-600';
-  if (category === 'Hama dan Penyakit' || category === 'Hama & Penyakit') return 'bg-red-600';
-  if (category === 'Teknologi') return 'bg-blue-600';
-  return 'bg-gray-600';
+const getCategoryTone = (category) => {
+  if (category === 'Harga Pasar') return 'green';
+  if (category === 'Cuaca & Iklim') return 'amber';
+  if (category === 'Hama dan Penyakit' || category === 'Hama & Penyakit') return 'rose';
+  if (category === 'Teknologi') return 'sky';
+  return 'slate';
 };
 
 const News = () => {
@@ -15,15 +17,14 @@ const News = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/news`)
-      .then((res) => res.json())
+    apiFetch('/api/news')
       .then((data) => {
         const list = Array.isArray(data) ? data : [];
         const mappedData = list.map((item) => ({
           id: item.id,
           title: item.title,
           category: item.category,
-          excerpt: item.long_desc?.length > 100 ? `${item.long_desc.substring(0, 100)}...` : (item.long_desc || ''),
+          excerpt: item.long_desc?.length > 100 ? `${item.long_desc.substring(0, 100)}...` : item.long_desc || '',
           date: item.post_date
             ? new Date(item.post_date).toLocaleDateString('id-ID', {
                 day: 'numeric',
@@ -31,68 +32,97 @@ const News = () => {
                 year: 'numeric',
               })
             : '-',
-          img: resolveAssetUrl(item.image, 'https://placehold.co/400x400/1e293b/4ade80?text=No+Image'),
-          color: getCategoryColor(item.category),
+          img: resolveAssetUrl(item.image, 'https://placehold.co/400x400/f7f9f5/246b45?text=No+Image'),
+          tone: getCategoryTone(item.category),
         }));
         setNewsData(mappedData);
-        setLoading(false);
       })
       .catch((err) => {
         console.error('Gagal mengambil berita:', err);
+      })
+      .finally(() => {
         setLoading(false);
       });
   }, []);
 
   return (
-    <main className="container mx-auto px-6 py-12">
-      <section className="container mx-auto px-6 py-16 text-center">
-        <div className="bg-black/40 backdrop-blur-xl p-12 rounded-3xl shadow-2xl">
-          <h1 className="text-5xl font-bold text-white">📰 Berita Terbaru <span className="text-green-400">AgriLens</span></h1>
-          <p className="mt-4 max-w-2xl mx-auto text-gray-300">
-            Update informasi terbaru seputar pertanian, komoditas, teknologi, dan dunia agrikultur.
+    <div className="space-y-10 pb-10">
+      <section className="relative overflow-hidden bg-white border-b border-[#E7ECE7] py-12">
+        <div className="pointer-events-none absolute -top-24 left-1/4 w-72 h-72 rounded-full bg-[#DCEBDD]/60 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-sky-100/45 blur-3xl" />
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 text-center max-w-3xl space-y-3">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#1D2922]">
+            Berita Terbaru <span className="text-[#246B45]">AgriLens</span>
+          </h1>
+          <p className="text-sm sm:text-base text-[#78847B] leading-relaxed">
+            Update informasi terbaru seputar pertanian modern, harga komoditas, iklim, dan inovasi budidaya greenhouse.
           </p>
         </div>
       </section>
 
-      <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+      <main className="container mx-auto px-4 sm:px-6">
         {loading ? (
-          <p className="text-center text-gray-400 col-span-full">Memuat berita...</p>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-88 rounded-2xl bg-white border border-[#E7ECE7] animate-pulse" />
+            ))}
+          </div>
         ) : newsData.length === 0 ? (
-          <p className="text-center text-gray-400 col-span-full">Belum ada berita.</p>
+          <EmptyState
+            icon={Newspaper}
+            title="Belum ada berita"
+            description="Artikel berita terbaru akan ditampilkan di sini."
+          />
         ) : (
-          newsData.map((news) => (
-            <div
-              key={news.id}
-              className="bg-black/40 border border-green-500 shadow-lg rounded-2xl overflow-hidden hover:-translate-y-2 transition transform duration-300 backdrop-blur-xl"
-            >
-              <img
-                src={news.img}
-                className="w-full h-48 object-cover"
-                alt={news.title}
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = 'https://placehold.co/400x400/1e293b/4ade80?text=No+Image';
-                }}
-              />
-
-              <div className="p-6">
-                <span className={`${news.color} text-white text-xs px-3 py-1 rounded-full`}>
-                  {news.category}
-                </span>
-
-                <h3 className="text-xl font-bold mt-3 text-white">{news.title}</h3>
-                <p className="text-gray-300 text-sm mt-2">{news.excerpt}</p>
-                <p className="text-xs text-gray-500 mt-3">{news.date}</p>
-
-                <Link to={`/news/${news.id}`} className="block mt-4 text-green-400 font-semibold hover:underline hover:text-green-300">
-                  Baca Selengkapnya →
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {newsData.map((news) => (
+              <article
+                key={news.id}
+                className={`${CARD_CLASS} group overflow-hidden hover:border-[#246B45]/40 hover:shadow-[0_16px_36px_-10px_rgba(36,107,69,0.16)] hover:-translate-y-1 transition-all duration-300 flex flex-col`}
+              >
+                <Link to={`/news/${news.id}`} className="h-48 overflow-hidden block bg-[#F7F9F5]">
+                  <img
+                    src={news.img}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    alt={news.title}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = 'https://placehold.co/400x400/f7f9f5/246b45?text=No+Image';
+                    }}
+                  />
                 </Link>
-              </div>
-            </div>
-          ))
+
+                <div className="p-5 flex-1 flex flex-col">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <StatusBadge tone={news.tone}>{news.category}</StatusBadge>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[#78847B]">
+                      <Calendar className="w-3 h-3" />
+                      {news.date}
+                    </span>
+                  </div>
+
+                  <Link to={`/news/${news.id}`}>
+                    <h3 className="text-lg font-bold text-[#1D2922] group-hover:text-[#246B45] transition-colors line-clamp-2">
+                      {news.title}
+                    </h3>
+                  </Link>
+                  <p className="text-[#78847B] text-xs sm:text-sm mt-2 line-clamp-3 flex-1 leading-relaxed">
+                    {news.excerpt}
+                  </p>
+
+                  <Link
+                    to={`/news/${news.id}`}
+                    className="inline-flex items-center gap-1 mt-4 pt-3 border-t border-[#E7ECE7] text-xs font-semibold text-[#246B45] hover:underline"
+                  >
+                    Baca Selengkapnya →
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 };
 

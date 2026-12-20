@@ -1,135 +1,292 @@
 import { Link } from 'react-router-dom';
+import {
+  Trees,
+  Camera,
+  Store,
+  BookOpen,
+  Activity,
+  Users,
+  ShieldCheck,
+  TrendingUp,
+  ArrowRight,
+  MapPin,
+  CheckCircle2,
+} from 'lucide-react';
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  BTN_SOFT,
+  CARD_CLASS,
+  StatusBadge,
+} from '../components/dashboard/DashboardUI';
+import { useApp } from '../context/useApp';
+
+const DOKUMENTASI = [
+  { src: '/assets/dokumentasi/dok1.jpeg', caption: 'Dokumentasi Lapangan #1' },
+  { src: '/assets/dokumentasi/dok2.jpeg', caption: 'Dokumentasi Lapangan #2' },
+  { src: '/assets/dokumentasi/dok3.jpeg', caption: 'Dokumentasi Lapangan #3' },
+  { src: '/assets/dokumentasi/dok4.jpeg', caption: 'Dokumentasi Lapangan #4' },
+];
 
 const Home = () => {
-  return (
-    <>
-      <main className="container mx-auto px-6 py-20 md:py-32 text-center">
-        <div className="bg-black/40 backdrop-blur-xl p-10 rounded-3xl">
-          <h1 className="text-4xl md:text-6xl font-bold text-white leading-tight">
-            Masa Depan Pertanian Dimulai di Sini
-          </h1>
-          <p className="mt-6 text-lg md:text-xl text-gray-300 max-w-3xl mx-auto">
-            Menggabungkan Teknologi Cerdas dan Kearifan Lokal untuk Komunitas Pertanian yang Mandiri dan Berkelanjutan.
-          </p>
-          <div className="mt-10">
-            <Link to="/lens-ai" className="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 text-lg">
-              AgriLens - AI
-            </Link>
-          </div>
-        </div>
-      </main>
+  const { user } = useApp();
 
-      <div className="py-20 bg-black/20">
-        <div className="container mx-auto px-6 space-y-20">
-          <section id="latar-belakang" className="flex flex-col md:flex-row items-center gap-10">
-            <div className="w-full md:w-1/2 bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-2xl">
-              <h2 className="text-3xl font-bold text-white mb-4">
-                <span className="text-green-400">Latar Belakang</span> AgriLens
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                AgriLens lahir dari kebutuhan masyarakat dan petani untuk memiliki akses terhadap teknologi pertanian modern yang dapat membantu meningkatkan kualitas produksi, efisiensi kerja, serta memberikan edukasi pertanian yang mudah dipahami. Minimnya pemahaman masyarakat terhadap lingkungan dan pertanian berkelanjutan juga menjadi alasan utama dibuatnya platform ini. Dengan menggabungkan teknologi digital, edukasi, dan pemberdayaan komunitas, AgriLens hadir sebagai solusi untuk menciptakan sistem pertanian yang lebih cerdas dan ramah lingkungan.
+  const primaryCta = user
+    ? user.role === 'admin'
+      ? '/admin/dashboard'
+      : user.role === 'seller'
+        ? '/seller/greenhouse'
+        : '/marketplace'
+    : '/auth';
+
+  return (
+    <div>
+      {/* Hero Section (White Surface + Natural Greenhouse Visual) */}
+      <section className="relative overflow-hidden bg-white border-b border-[#E7ECE7]">
+        <div className="pointer-events-none absolute -top-28 -left-24 w-96 h-96 rounded-full bg-[#DCEBDD]/60 blur-3xl" />
+        <div className="pointer-events-none absolute top-10 -right-24 w-96 h-96 rounded-full bg-emerald-100/50 blur-3xl" />
+
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center animate-fade-up">
+            <div className="lg:col-span-7 space-y-6">
+
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#1D2922] leading-tight tracking-tight">
+                Kelola Greenhouse Cerdas, Diagnosa Tanaman, hingga Panen ke{' '}
+                <span className="text-[#246B45]">Marketplace</span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-[#78847B] leading-relaxed max-w-2xl">
+                Platform terpadu untuk memantau pertumbuhan & lingkungan greenhouse secara terstruktur (siap IoT), menganalisis kesehatan tanaman dengan AI Camera, dan menyalurkan hasil budidaya langsung melalui titik temu COD Gate 1–4.
+              </p>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link to={primaryCta} className={`${BTN_PRIMARY} py-3 px-6 group`}>
+                  <span>{user ? 'Masuk ke Workspace' : 'Mulai Sekarang'}</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+                <Link to="/lens-ai" className={`${BTN_SOFT} py-3 px-5`}>
+                  <Camera className="w-4 h-4" />
+                  Coba AI Camera
+                </Link>
+                <Link to="/marketplace" className={`${BTN_SECONDARY} py-3 px-5`}>
+                  <Store className="w-4 h-4 text-[#246B45]" />
+                  Jelajahi Marketplace
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="relative rounded-3xl overflow-hidden border border-[#E7ECE7] bg-[#DCEBDD]/40 shadow-[0_18px_42px_-12px_rgba(36,107,69,0.20)]">
+                <img
+                  src="/assets/latarbelakang.jpeg"
+                  alt="Smart Greenhouse AgriLens"
+                  className="w-full h-72 sm:h-88 object-cover"
+                />
+                <div className="absolute bottom-4 left-4 right-4 bg-white/85 backdrop-blur-md border border-white/80 rounded-2xl p-3.5 shadow-[0_10px_28px_-6px_rgba(29,41,34,0.14)] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_16px_rgba(36,107,69,0.25)] flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#1D2922] truncate">Monitoring Siap-IoT & COD Gate 1–4</p>
+                      <p className="text-[11px] text-[#78847B] truncate">Terintegrasi dari kebun hingga pembeli</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Pillar Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl bg-[#F7F9F5] border border-[#E7ECE7] shadow-[0_6px_22px_-8px_rgba(29,41,34,0.06)] hover:border-[#246B45]/40 hover:shadow-[0_16px_34px_-10px_rgba(36,107,69,0.15)] hover:-translate-y-1 transition-all duration-300">
+              <div className="w-11 h-11 rounded-xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_20px_rgba(36,107,69,0.24)] flex items-center justify-center mb-4">
+                <Trees className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-[#1D2922] mb-2">Greenhouse Management</h3>
+              <p className="text-xs sm:text-sm text-[#78847B] leading-relaxed">
+                Catat perkembangan tinggi, jumlah daun, kondisi suhu/kelembapan/pH (manual & siap IoT), jadwal perawatan, rekomendasi otomatis, hingga panen.
               </p>
             </div>
-            <div className="w-full md:w-1/2">
-              <img src="/assets/latarbelakang.png" alt="Smart Farming" className="rounded-2xl shadow-2xl object-cover h-full w-full" />
-            </div>
-          </section>
 
-          <section id="tujuan" className="text-center">
-            <h2 className="text-4xl font-bold text-white mb-12">
-              Tujuan <span className="text-green-400">Kami</span>
-            </h2>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500">
-                <h3 className="text-2xl font-semibold text-green-400 mb-3">Literasi Pertanian</h3>
-                <p className="text-gray-300">Meningkatkan literasi pertanian bagi masyarakat umum melalui modul interaktif dan gamifikasi.</p>
+            <div className="p-6 rounded-2xl bg-[#F7F9F5] border border-[#E7ECE7] shadow-[0_6px_22px_-8px_rgba(29,41,34,0.06)] hover:border-[#246B45]/40 hover:shadow-[0_16px_34px_-10px_rgba(13,148,136,0.15)] hover:-translate-y-1 transition-all duration-300">
+              <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 shadow-[0_0_20px_rgba(13,148,136,0.22)] flex items-center justify-center mb-4">
+                <Camera className="w-5 h-5" />
               </div>
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500">
-                <h3 className="text-2xl font-semibold text-green-400 mb-3">Monitoring Cerdas</h3>
-                <p className="text-gray-300">Membantu petani memonitor kondisi tanah dan tanaman menggunakan teknologi digital secara real-time.</p>
-              </div>
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500">
-                <h3 className="text-2xl font-semibold text-green-400 mb-3">Ekosistem Kolaboratif</h3>
-                <p className="text-gray-300">Membangun forum komunikasi antara masyarakat, petani, dan pihak terkait untuk ekosistem yang solid.</p>
-              </div>
+              <h3 className="text-base font-bold text-[#1D2922] mb-2">AI Camera & Analisa Tanah</h3>
+              <p className="text-xs sm:text-sm text-[#78847B] leading-relaxed">
+                Foto langsung daun tanaman untuk deteksi jenis, penyakit, dan defisiensi nutrisi, serta rekomendasi tanaman dari parameter tanah manual.
+              </p>
             </div>
-          </section>
 
-          <section id="manfaat" className="text-center">
-            <h2 className="text-4xl font-bold text-white mb-12">
-              Manfaat <span className="text-green-400">AgriLens</span>
-            </h2>
-            <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8">
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500 flex items-start space-x-4">
-                <div className="text-green-400 flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.205 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.795 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.795 5 16.5 5c1.705 0 3.332.477 4.5 1.253v13C19.832 18.477 18.205 18 16.5 18c-1.705 0-3.332.477-4.5 1.253" />
-                  </svg>
-                </div>
-                <div className="text-left">
-                  <h4 className="font-semibold text-xl text-white mb-2">Edukasi Modern</h4>
-                  <p className="text-gray-300">Menyediakan materi edukasi pertanian yang mudah diakses dan dipahami oleh semua kalangan, dari pemula hingga ahli.</p>
-                </div>
+            <div className="p-6 rounded-2xl bg-[#F7F9F5] border border-[#E7ECE7] shadow-[0_6px_22px_-8px_rgba(29,41,34,0.06)] hover:border-[#246B45]/40 hover:shadow-[0_16px_34px_-10px_rgba(2,132,199,0.15)] hover:-translate-y-1 transition-all duration-300">
+              <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 shadow-[0_0_20px_rgba(2,132,199,0.22)] flex items-center justify-center mb-4">
+                <MapPin className="w-5 h-5" />
               </div>
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500 flex items-start space-x-4">
-                <div className="text-green-400 flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                  </svg>
-                </div>
-                <div className="text-left">
-                  <h4 className="font-semibold text-xl text-white mb-2">Analisis Data Akurat</h4>
-                  <p className="text-gray-300">Mempermudah petani dalam melakukan analisis tanah, jadwal tanam, dan pencatatan hasil panen berbasis data yang akurat.</p>
-                </div>
-              </div>
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500 flex items-start space-x-4">
-                <div className="text-green-400 flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                  </svg>
-                </div>
-                <div className="text-left">
-                  <h4 className="font-semibold text-xl text-white mb-2">Pusat Informasi Komunitas</h4>
-                  <p className="text-gray-300">Menjadi hub informasi pertanian terpusat di tingkat RT/RW, memfasilitasi pertukaran pengetahuan dan pengalaman.</p>
-                </div>
-              </div>
-              <div className="bg-black/30 backdrop-blur-xl p-8 rounded-2xl shadow-xl transform hover:-translate-y-2 transition duration-500 flex items-start space-x-4">
-                <div className="text-green-400 flex-shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                </div>
-                <div className="text-left">
-                  <h4 className="font-semibold text-xl text-white mb-2">Peningkatan Produktivitas</h4>
-                  <p className="text-gray-300">Meningkatkan hasil panen dan efisiensi pertanian melalui penerapan teknologi dan data yang tepat dan terarah.</p>
-                </div>
-              </div>
+              <h3 className="text-base font-bold text-[#1D2922] mb-2">Plant Marketplace Gate 1–4</h3>
+              <p className="text-xs sm:text-sm text-[#78847B] leading-relaxed">
+                Publikasikan hasil panen greenhouse ke katalog toko. Buyer memilih lokasi pertemuan Gate 1–4 dan menyelesaikan transaksi COD langsung.
+              </p>
             </div>
-          </section>
-        </div>
-      </div>
-
-      <section id="galeri" className="text-center mt-20">
-        <h2 className="text-4xl font-bold text-white mb-12">
-          Galeri <span className="text-green-400">Dokumentasi</span>
-        </h2>
-
-        <div className="max-w-7xl mx-auto grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 px-6">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="group relative overflow-hidden rounded-2xl shadow-xl bg-black/30 backdrop-blur-xl">
-              <img
-                src="/assets/dokumentasi/pertemuanPertama.jpg"
-                alt={`Galeri ${item}`}
-                className="w-full h-56 object-cover transition duration-500 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition duration-500 flex items-center justify-center">
-                <p className="text-white text-lg font-semibold">Meeting-{item}</p>
-              </div>
-            </div>
-          ))}
+          </div>
         </div>
       </section>
-    </>
+
+      {/* Latar Belakang (Soft Green Band) */}
+      <section className="relative overflow-hidden bg-[#DCEBDD]/45 border-b border-[#C5DEC7]/60 py-14 md:py-16">
+        <div className="pointer-events-none absolute -bottom-20 right-1/3 w-80 h-80 rounded-full bg-white/50 blur-3xl" />
+        <div className="relative z-10 container mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-8">
+            <div className={`md:col-span-7 ${CARD_CLASS} p-7 sm:p-9 space-y-4`}>
+              <StatusBadge tone="green">Tentang Platform</StatusBadge>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#1D2922]">
+                <span className="text-[#246B45]">Latar Belakang</span> AgriLens
+              </h2>
+              <p className="text-[#78847B] leading-relaxed text-sm sm:text-base">
+                AgriLens lahir dari kebutuhan pengelola kebun, petani greenhouse, dan masyarakat untuk memiliki platform monitoring budidaya yang mudah diakses, terstruktur, dan terhubung langsung dengan ekosistem pasar. Dengan menggabungkan pencatatan perkembangan tanaman, pemantauan lingkungan siap-IoT, AI Camera, dan marketplace COD di titik Gate 1–4, AgriLens menciptakan alur pertanian modern dari tanam hingga panen dan transaksi.
+              </p>
+            </div>
+            <div className="md:col-span-5">
+              <div className="rounded-2xl overflow-hidden border border-[#C5DEC7] bg-white p-2 shadow-[0_14px_34px_-10px_rgba(36,107,69,0.18)]">
+                <img
+                  src="/assets/latarbelakang2.jpeg"
+                  alt="Smart Farming"
+                  className="rounded-xl object-cover h-64 sm:h-72 w-full hover:scale-[1.02] transition-transform duration-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Tujuan (Light Canvas #F7F9F5) */}
+      <section className="py-14 md:py-16">
+        <div className="container mx-auto px-4 sm:px-6 text-center">
+          <div className="max-w-2xl mx-auto mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#1D2922]">
+              Tujuan <span className="text-[#246B45]">Kami</span>
+            </h2>
+            <p className="text-sm text-[#78847B] mt-2">
+              Membangun budidaya greenhouse yang terukur, edukatif, dan terhubung langsung ke pembeli.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              {
+                icon: BookOpen,
+                title: 'Literasi Pertanian',
+                desc: 'Meningkatkan literasi budidaya modern melalui modul edukasi, berita pertanian, dan forum diskusi.',
+              },
+              {
+                icon: Activity,
+                title: 'Monitoring Cerdas',
+                desc: 'Membantu pengelola greenhouse memantau pertumbuhan tanaman dan parameter lingkungan secara rapi dan berkelanjutan.',
+              },
+              {
+                icon: Users,
+                title: 'Ekosistem Kolaboratif',
+                desc: 'Menghubungkan pengelola greenhouse, pembeli tanaman, dan komunitas dalam satu platform yang transparan.',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className={`${CARD_CLASS} p-7 hover:-translate-y-1 hover:border-[#246B45]/40 hover:shadow-[0_16px_36px_-10px_rgba(36,107,69,0.15)] transition-all duration-300`}
+                >
+                  <div className="w-12 h-12 rounded-xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_20px_rgba(36,107,69,0.22)] flex items-center justify-center mx-auto mb-4">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-[#1D2922] mb-2">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-[#78847B] leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Manfaat (White Surface Band) */}
+      <section className="bg-white border-y border-[#E7ECE7] py-14 md:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#1D2922] text-center mb-10">
+            Manfaat <span className="text-[#246B45]">AgriLens</span>
+          </h2>
+          <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-5">
+            {[
+              {
+                icon: BookOpen,
+                title: 'Edukasi & Perawatan Terarah',
+                desc: 'Panduan menanam, pembuatan pupuk, jadwal penyiraman/pemupukan, dan rekomendasi perawatan otomatis.',
+              },
+              {
+                icon: Activity,
+                title: 'Data Lingkungan Terstruktur',
+                desc: 'Pencatatan suhu, kelembapan udara, kelembapan tanah, dan pH yang siap diintegrasikan dengan sensor IoT.',
+              },
+              {
+                icon: ShieldCheck,
+                title: 'Transaksi COD Aman di Gate 1–4',
+                desc: 'Pembeli memilih titik pertemuan langsung Gate 1–4, memantau status persiapan, dan membayar tunai saat serah terima.',
+              },
+              {
+                icon: TrendingUp,
+                title: 'Peningkatan Produktivitas Panen',
+                desc: 'Riwayat pertumbuhan hingga kualitas panen tercatat lengkap dan langsung terhubung ke stok marketplace.',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="bg-[#F7F9F5] border border-[#E7ECE7] p-6 rounded-2xl shadow-[0_4px_16px_-6px_rgba(29,41,34,0.05)] hover:border-[#246B45]/40 hover:shadow-[0_14px_30px_-8px_rgba(36,107,69,0.14)] hover:-translate-y-0.5 transition-all duration-300 flex items-start gap-4"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_18px_rgba(36,107,69,0.22)] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-base text-[#1D2922] mb-1">{item.title}</h4>
+                    <p className="text-xs sm:text-sm text-[#78847B] leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Galeri Dokumentasi */}
+      <section className="py-14 md:py-16">
+        <div className="container mx-auto px-4 sm:px-6 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#1D2922] mb-10">
+            Galeri <span className="text-[#246B45]">Dokumentasi</span>
+          </h2>
+          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-5">
+            {DOKUMENTASI.map((item, index) => (
+              <div
+                key={item.src}
+                className={`${CARD_CLASS} group overflow-hidden p-2 hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgba(36,107,69,0.16)] transition-all duration-300`}
+              >
+                <div className="relative overflow-hidden rounded-xl">
+                  <img
+                    src={item.src}
+                    alt={`Dokumentasi ${index + 1}`}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/assets/dokumentasi/pertemuanPertama.jpg';
+                    }}
+                    className="w-full h-48 object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-[#1D2922]/55 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center p-3">
+                    <p className="text-white text-sm font-semibold">{item.caption}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 };
 

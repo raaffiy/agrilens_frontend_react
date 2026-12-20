@@ -1,41 +1,58 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import Sidebar from '../../components/admin/Sidebar';
-import API_BASE_URL, { getYouTubeThumbnail, getYouTubeVideoId, resolveAssetUrl } from '../../services/api';
-
-const getStoredUser = () => {
-  try {
-    const stored = localStorage.getItem('user');
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
-};
+import {
+  BookOpen,
+  Newspaper,
+  MessageSquare,
+  Plus,
+  Search,
+  Edit3,
+  Trash2,
+  Calendar,
+  PlayCircle,
+  Inbox,
+} from 'lucide-react';
+import DashboardLayout from '../../components/DashboardLayout';
+import {
+  BTN_DANGER_SOFT,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  DashboardModal,
+  FILE_INPUT_CLASS,
+  FilterPills,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  SELECT_CLASS,
+  StatCard,
+  StatusBadge,
+} from '../../components/dashboard/DashboardUI';
+import {
+  apiFetch,
+  getYouTubeThumbnail,
+  getYouTubeVideoId,
+  resolveAssetUrl,
+} from '../../services/api';
+import { useApp } from '../../context/useApp';
 
 const ContentManagement = () => {
+  const { user, showToast } = useApp();
   const [activeTab, setActiveTab] = useState('modules');
   const [allData, setAllData] = useState({ modules: [], news: [], discussions: [] });
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-  const [user] = useState(() => getStoredUser());
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState('add');
   const [selectedItem, setSelectedItem] = useState(null);
   const [formData, setFormData] = useState({});
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const navigate = useNavigate();
 
   const loadAllData = useCallback(async () => {
     const endpoints = ['modules', 'news', 'discussions'];
     const responses = await Promise.all(
       endpoints.map((ep) =>
-        fetch(`${API_BASE_URL}/api/${ep}`)
-          .then(async (res) => {
-            const data = await res.json();
-            return Array.isArray(data) ? data : [];
-          })
+        apiFetch(`/api/${ep}`)
+          .then((data) => (Array.isArray(data) ? data : []))
           .catch(() => [])
       )
     );
@@ -47,23 +64,17 @@ const ContentManagement = () => {
     };
   }, []);
 
-  const fetchAllData = useCallback(async () => {
-    setLoading(true);
+  const refreshActiveTab = useCallback(async (tabName) => {
     try {
-      const data = await loadAllData();
-      setAllData(data);
+      const data = await apiFetch(`/api/${tabName}`);
+      setAllData((prev) => ({
+        ...prev,
+        [tabName]: Array.isArray(data) ? data : [],
+      }));
     } catch (err) {
-      console.error('Error fetching data:', err);
-    } finally {
-      setLoading(false);
+      console.error('Error refreshing tab:', err);
     }
-  }, [loadAllData]);
-
-  useEffect(() => {
-    if (!user) {
-      navigate('/auth');
-    }
-  }, [user, navigate]);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -88,20 +99,14 @@ const ContentManagement = () => {
 
     setDeletingId(id);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/${activeTab}/${id}`, {
-        method: 'DELETE',
-        headers: { Accept: 'application/json' },
-      });
-      const result = await response.json();
-      if (result.success) {
-        alert(result.message);
-        fetchAllData();
-      } else {
-        alert(result.error || result.message || 'Gagal menghapus data');
-      }
+      const result = await apiFetch(`/api/${activeTab}/${id}`, { method: 'DELETE' });
+      setAllData((prev) => ({
+        ...prev,
+        [activeTab]: prev[activeTab].filter((item) => item.id !== id),
+      }));
+      showToast(result.message || 'Data berhasil dihapus', 'success');
     } catch (err) {
-      console.error('Error deleting data:', err);
-      alert('Terjadi kesalahan koneksi ke server');
+      showToast(err.message || 'Gagal menghapus data', 'error');
     } finally {
       setDeletingId(null);
     }
@@ -133,12 +138,13 @@ const ContentManagement = () => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const url = modalMode === 'add'
-      ? `${API_BASE_URL}/api/${activeTab}`
-      : `${API_BASE_URL}/api/${activeTab}/${selectedItem.id}`;
+    const path =
+      modalMode === 'add'
+        ? `/api/${activeTab}`
+        : `/api/${activeTab}/${selectedItem.id}`;
 
     try {
-      let response;
+      let result;
 
       if (activeTab === 'news' || activeTab === 'modules') {
         const data = new FormData();
@@ -157,50 +163,44 @@ const ContentManagement = () => {
           }
         });
 
-        response = await fetch(url, {
-          method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: data,
-        });
+        result = await apiFetch(path, { method: 'POST', body: data });
       } else {
         const jsonData = { ...formData };
         if (user?.id) {
           jsonData.userId = user.id;
         }
 
-        response = await fetch(url, {
+        result = await apiFetch(path, {
           method: modalMode === 'add' ? 'POST' : 'PUT',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(jsonData),
         });
       }
 
-      const result = await response.json();
-      if (result.success) {
-        alert(result.message);
-        setShowModal(false);
-        fetchAllData();
+      showToast(result.message || 'Data berhasil disimpan', 'success');
+      setShowModal(false);
+      const createdOrUpdated = result.module || result.news;
+      if (createdOrUpdated) {
+        setAllData((prev) => ({
+          ...prev,
+          [activeTab]:
+            modalMode === 'add'
+              ? [...prev[activeTab], createdOrUpdated]
+              : prev[activeTab].map((item) => (item.id === createdOrUpdated.id ? createdOrUpdated : item)),
+        }));
       } else {
-        const validationMsg = result.errors ? Object.values(result.errors).flat()[0] : null;
-        alert(validationMsg || result.error || result.message || 'Gagal menyimpan data');
+        refreshActiveTab(activeTab);
       }
     } catch (err) {
-      console.error('Error saving data:', err);
-      alert('Terjadi kesalahan koneksi ke server');
+      showToast(err.message || 'Gagal menyimpan data', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    navigate('/auth');
-  };
-
   const tabs = [
-    { id: 'modules', label: 'E-Learning Modules', icon: '📚' },
-    { id: 'news', label: 'Agricultural News', icon: '📰' },
-    { id: 'discussions', label: 'Forum Discussions', icon: '💬' },
+    { id: 'modules', label: 'Modul Edukasi', icon: BookOpen, tone: 'green' },
+    { id: 'news', label: 'Berita Pertanian', icon: Newspaper, tone: 'sky' },
+    { id: 'discussions', label: 'Forum Diskusi', icon: MessageSquare, tone: 'amber' },
   ];
 
   const currentData = (Array.isArray(allData[activeTab]) ? allData[activeTab] : []).filter((item) => {
@@ -216,138 +216,117 @@ const ContentManagement = () => {
 
   const getThumbnailSrc = (item) => {
     if (activeTab === 'modules' && item.category === 'Panduan Membuat Pupuk') {
-      return getYouTubeThumbnail(item.image, 'https://placehold.co/400x400/1e293b/4ade80?text=Pupuk');
+      return getYouTubeThumbnail(item.image, 'https://placehold.co/400x400/f7f9f5/246b45?text=Pupuk');
     }
-    return resolveAssetUrl(item.image, 'https://placehold.co/400x400/1e293b/4ade80?text=AgriLens');
+    return resolveAssetUrl(item.image, 'https://placehold.co/400x400/f7f9f5/246b45?text=AgriLens');
   };
 
   const previewVideoId = getYouTubeVideoId(formData.image);
 
   return (
-    <div className="min-h-screen bg-[#0a0f1c] text-slate-300 font-sans selection:bg-emerald-500/30 flex">
-      <Sidebar
-        isSidebarOpen={isSidebarOpen}
-        setIsSidebarOpen={setIsSidebarOpen}
-        handleLogout={handleLogout}
-      />
-
-      <main className="flex-1 p-6 lg:p-12 max-w-7xl mx-auto w-full">
-        <header className="mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="xl:hidden w-12 h-12 bg-[#111827] border border-white/10 rounded-xl flex items-center justify-center text-xl"
-            >
-              ☰
-            </button>
-            <div>
-              <h2 className="text-3xl md:text-4xl font-black text-white mb-1 md:mb-2 tracking-tight">Dashboard</h2>
-              <div className="flex items-center gap-2 text-slate-400 text-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Live Content Management
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            {activeTab !== 'discussions' && (
-              <button
-                onClick={handleOpenAdd}
-                className="group relative bg-emerald-500 hover:bg-emerald-400 text-slate-900 px-8 py-4 rounded-2xl font-black transition-all shadow-xl shadow-emerald-500/20 active:scale-95 overflow-hidden"
-              >
-                <span className="relative z-10 flex items-center gap-2">
-                  <span className="text-xl font-normal">+</span> Add New Content
-                </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-              </button>
-            )}
-          </div>
-        </header>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+    <DashboardLayout
+      title="Manajemen Konten Edukasi"
+      subtitle="Kelola Module Edukasi, Berita Pertanian, dan moderasi Forum Diskusi"
+      actions={
+        activeTab !== 'discussions' && (
+          <button type="button" onClick={handleOpenAdd} className={BTN_PRIMARY}>
+            <Plus className="w-4 h-4" />
+            Tambah Konten
+          </button>
+        )
+      }
+    >
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {tabs.map((tab) => (
-            <div key={tab.id} className={`p-6 rounded-3xl border transition-all duration-500 ${activeTab === tab.id ? 'bg-emerald-500/10 border-emerald-500/30 shadow-lg shadow-emerald-500/5' : 'bg-[#111827] border-white/5 opacity-80'}`}>
-              <div className="flex justify-between items-start mb-4">
-                <span className="text-2xl">{tab.icon}</span>
-                <span className={`text-xs font-bold px-2 py-1 rounded-md ${activeTab === tab.id ? 'bg-emerald-500 text-slate-900' : 'bg-slate-800 text-slate-400'}`}>
-                  {activeTab === tab.id ? 'Viewing' : 'Active'}
-                </span>
-              </div>
-              <h3 className="text-slate-400 text-sm font-bold mb-1">{tab.label.split(' ')[1] || tab.label}</h3>
-              <p className="text-3xl font-black text-white">{allData[tab.id]?.length || 0}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-[#111827] p-2 rounded-2xl border border-white/5 flex flex-wrap gap-2 mb-8">
-          {tabs.map((tab) => (
-            <button
+            <StatCard
               key={tab.id}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setSearchQuery('');
-              }}
-              className={`flex-1 min-w-[120px] px-4 py-3 rounded-xl font-bold transition-all ${activeTab === tab.id ? 'bg-emerald-500 text-slate-900 shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
-            >
-              {tab.label.split(' ')[1] || tab.label}
-            </button>
+              label={tab.label}
+              value={allData[tab.id]?.length || 0}
+              sub={activeTab === tab.id ? 'Sedang ditampilkan' : 'Klik tab di bawah untuk kelola'}
+              icon={tab.icon}
+              tone={tab.tone}
+              className={activeTab === tab.id ? 'ring-2 ring-[#DCEBDD] border-[#246B45]/40' : ''}
+            />
           ))}
         </div>
 
-        <section className="bg-[#111827] rounded-3xl border border-white/5 shadow-2xl overflow-hidden">
-          <div className="p-8 border-b border-white/5 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center bg-white/[0.02]">
-            <h3 className="text-xl font-bold text-white flex items-center gap-3">
-              <span className="w-1.5 h-6 rounded-full bg-emerald-500" />
-              Current {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} List
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <FilterPills
+            value={activeTab}
+            onChange={(val) => {
+              setActiveTab(val);
+              setSearchQuery('');
+            }}
+            options={tabs.map((t) => ({
+              value: t.id,
+              label: t.label,
+              icon: t.icon,
+              count: allData[t.id]?.length || 0,
+            }))}
+          />
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul atau kategori..."
+              className={`${INPUT_CLASS} pl-10`}
+            />
+          </div>
+        </div>
+
+        <section className={`${CARD_CLASS} overflow-hidden`}>
+          <div className="px-6 py-4 border-b border-[#E7ECE7] flex items-center justify-between bg-[#F7F9F5]/60">
+            <h3 className="text-base font-bold text-[#1D2922]">
+              Daftar {tabs.find((t) => t.id === activeTab)?.label}
             </h3>
-            <div className="relative group">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search content..."
-                className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 w-64 transition-all"
-              />
-              <span className="absolute right-3 top-2.5 opacity-30 group-focus-within:opacity-100 transition-opacity">🔍</span>
-            </div>
+            <span className="text-xs font-medium text-[#78847B]">
+              Menampilkan {currentData.length} entri
+            </span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="bg-white/[0.01] text-slate-500 text-xs uppercase tracking-widest font-black">
-                  <th className="px-8 py-5"># ID</th>
-                  <th className="px-8 py-5">Main Content</th>
-                  <th className="px-8 py-5">Information</th>
-                  <th className="px-8 py-5 text-right">Operations</th>
+            <table className="w-full text-left text-sm">
+              <thead className="bg-[#F7F9F5] border-b border-[#E7ECE7] text-[11px] font-semibold uppercase tracking-wider text-[#78847B]">
+                <tr>
+                  <th className="px-6 py-3.5">ID</th>
+                  <th className="px-6 py-3.5">Konten Utama</th>
+                  <th className="px-6 py-3.5">Kategori & Info</th>
+                  <th className="px-6 py-3.5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.03]">
+              <tbody className="divide-y divide-[#E7ECE7]">
                 {loading ? (
                   <tr>
-                    <td colSpan="4" className="px-8 py-20 text-center">
-                      <div className="flex flex-col items-center gap-4">
-                        <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin" />
-                        <p className="text-slate-500 font-bold animate-pulse text-sm">Synchronizing Data...</p>
-                      </div>
+                    <td colSpan="4" className="px-6 py-14 text-center text-sm text-[#78847B]">
+                      Memuat data konten...
                     </td>
                   </tr>
                 ) : currentData.length === 0 ? (
                   <tr>
-                    <td colSpan="4" className="px-8 py-20 text-center">
-                      <div className="text-6xl mb-4">📭</div>
-                      <p className="text-slate-400 font-bold">No entries found in this category.</p>
-                      <p className="text-slate-600 text-sm mt-1">Try adding a new {activeTab} to get started.</p>
+                    <td colSpan="4" className="px-6 py-14 text-center">
+                      <div className="flex flex-col items-center gap-2 text-[#78847B]">
+                        <div className="w-11 h-11 rounded-2xl bg-[#DCEBDD] text-[#246B45] flex items-center justify-center">
+                          <Inbox className="w-5 h-5" />
+                        </div>
+                        <p className="font-semibold text-[#1D2922] text-sm">Belum ada entri pada kategori ini.</p>
+                        <p className="text-xs">Tambahkan konten baru atau ubah kata kunci pencarian.</p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
                   currentData.map((item) => (
-                    <tr key={item.id} className="group hover:bg-white/[0.02] transition-colors">
-                      <td className="px-8 py-6 text-slate-500 font-mono text-sm">#{String(item.id).padStart(3, '0')}</td>
-                      <td className="px-8 py-6">
-                        <div className="flex items-center gap-4">
+                    <tr key={item.id} className="hover:bg-[#F7F9F5]/70 transition-colors">
+                      <td className="px-6 py-4 text-[#78847B] font-mono text-xs">
+                        #{String(item.id).padStart(3, '0')}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3.5">
                           {(activeTab === 'news' || activeTab === 'modules') && (
-                            <div className="w-16 h-16 rounded-xl bg-slate-800 border border-white/10 overflow-hidden flex-shrink-0">
+                            <div className="w-14 h-14 rounded-xl bg-[#F7F9F5] border border-[#E7ECE7] overflow-hidden shrink-0">
                               {item.image ? (
                                 <img
                                   src={getThumbnailSrc(item)}
@@ -355,61 +334,63 @@ const ContentManagement = () => {
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
                                     e.target.onerror = null;
-                                    e.target.src = 'https://placehold.co/400x400/1e293b/4ade80?text=AgriLens';
+                                    e.target.src = 'https://placehold.co/400x400/f7f9f5/246b45?text=AgriLens';
                                   }}
                                 />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-xs text-slate-600">N/A</div>
+                                <div className="w-full h-full flex items-center justify-center text-[11px] text-[#78847B]">
+                                  N/A
+                                </div>
                               )}
                             </div>
                           )}
-                          <div className="flex flex-col">
-                            <span className="text-white font-bold text-lg leading-tight group-hover:text-emerald-400 transition-colors">
+                          <div className="min-w-0">
+                            <p className="text-[#1D2922] font-semibold leading-snug line-clamp-1">
                               {item.title || item.question || item.content || 'Untitled Content'}
-                            </span>
-                            <span className="text-slate-500 text-xs mt-1 italic line-clamp-1 max-w-md">
+                            </p>
+                            <p className="text-[#78847B] text-xs mt-0.5 line-clamp-1 max-w-md">
                               {item.short_desc || item.long_desc?.substring(0, 100) || ''}
-                            </span>
+                            </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-8 py-6">
-                        <div className="flex flex-col gap-1">
-                          <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-bold border border-white/5 w-fit">
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col gap-1.5">
+                          <StatusBadge tone="slate" className="w-fit">
                             {item.category || item.game_type || 'General'}
-                          </span>
+                          </StatusBadge>
                           {activeTab === 'news' && item.post_date && (
-                            <span className="text-[10px] text-slate-600 font-mono ml-1">
-                              📅 {new Date(item.post_date).toLocaleDateString('id-ID')}
+                            <span className="inline-flex items-center gap-1 text-[11px] text-[#78847B]">
+                              <Calendar className="w-3 h-3" />
+                              {new Date(item.post_date).toLocaleDateString('id-ID')}
                             </span>
                           )}
                           {activeTab === 'discussions' && item.answer && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-500/10 w-fit">
-                              Answered
-                            </span>
+                            <StatusBadge tone="green" className="w-fit text-[10px]">
+                              Terjawab
+                            </StatusBadge>
                           )}
                         </div>
                       </td>
-                      <td className="px-8 py-6">
-                        <div className="flex justify-end gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
+                      <td className="px-6 py-4">
+                        <div className="flex justify-end gap-2">
                           <button
+                            type="button"
                             onClick={() => handleOpenEdit(item)}
                             disabled={deletingId === item.id || isSubmitting}
-                            className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-sm font-bold transition-all border border-white/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className={`${BTN_SECONDARY} !px-3 !py-1.5 !text-xs`}
                           >
-                            <span>✏️</span> {activeTab === 'discussions' ? 'Reply' : 'Edit'}
+                            <Edit3 className="w-3.5 h-3.5" />
+                            {activeTab === 'discussions' ? 'Balas' : 'Edit'}
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(item.id)}
                             disabled={deletingId === item.id || isSubmitting}
-                            className="flex items-center gap-2 px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl text-sm font-bold transition-all border border-rose-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className={`${BTN_DANGER_SOFT} !px-3 !py-1.5`}
                           >
-                            {deletingId === item.id ? (
-                              <div className="w-4 h-4 border-2 border-rose-400/20 border-t-rose-400 rounded-full animate-spin" />
-                            ) : (
-                              <span>🗑️</span>
-                            )}
-                            {deletingId === item.id ? 'Deleting...' : 'Delete'}
+                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingId === item.id ? 'Menghapus...' : 'Hapus'}
                           </button>
                         </div>
                       </td>
@@ -419,319 +400,317 @@ const ContentManagement = () => {
               </tbody>
             </table>
           </div>
-
-          <div className="p-6 bg-white/[0.01] border-t border-white/5 text-center text-xs text-slate-600 font-bold">
-            Showing {currentData.length} entries • AgriLens Admin Control Panel
-          </div>
         </section>
-      </main>
+      </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-[#0a0f1c]/90 backdrop-blur-xl flex items-center justify-center p-4 z-[200]">
-          <div className="bg-[#111827] p-8 rounded-[3rem] w-full max-w-2xl border border-white/10 shadow-3xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-start mb-8">
-              <div>
-                <h3 className="text-3xl font-black text-white tracking-tight">{modalMode === 'add' ? 'Add New' : 'Manage'} {activeTab}</h3>
-                <p className="text-slate-500 text-sm font-bold uppercase tracking-widest">Management System</p>
-              </div>
-              <button onClick={() => setShowModal(false)} className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-rose-500/20 hover:text-rose-400 transition-all">✕</button>
-            </div>
+        <DashboardModal
+          title={`${modalMode === 'add' ? 'Tambah' : 'Kelola'} ${
+            activeTab === 'modules' ? 'Modul Edukasi' : activeTab === 'news' ? 'Berita' : 'Diskusi Forum'
+          }`}
+          subtitle="Isi formulir dengan lengkap sebelum menyimpan perubahan"
+          onClose={() => setShowModal(false)}
+          maxWidth="max-w-2xl"
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {activeTab === 'modules' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className={LABEL_CLASS}>Judul Modul</label>
+                  <input
+                    type="text"
+                    placeholder={
+                      formData.category === 'Panduan Membuat Pupuk'
+                        ? 'Contoh: Pupuk Kompos dari Sampah Dapur'
+                        : 'Contoh: Panduan Menanam Padi'
+                    }
+                    value={formData.title || ''}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    required
+                    className={INPUT_CLASS}
+                  />
+                </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {activeTab === 'modules' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Title</label>
-                    <input
-                      type="text"
-                      placeholder={formData.category === 'Panduan Membuat Pupuk' ? 'Contoh: Pupuk Kompos dari Sampah Dapur' : 'Contoh: Panduan Menanam Padi'}
-                      value={formData.title || ''}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      required
-                      className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-white"
-                    />
-                  </div>
+                <div>
+                  <label className={LABEL_CLASS}>Kategori</label>
+                  <select
+                    value={formData.category || ''}
+                    onChange={(e) =>
+                      setFormData({ ...formData, category: e.target.value, image: '', short_desc: '', long_desc: '' })
+                    }
+                    required
+                    className={`w-full ${SELECT_CLASS}`}
+                  >
+                    <option value="" disabled>
+                      -- Pilih Kategori --
+                    </option>
+                    <option value="Panduan Menanam">Panduan Menanam</option>
+                    <option value="Panduan Membuat Pupuk">Panduan Membuat Pupuk</option>
+                  </select>
+                </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Category</label>
-                    <select
-                      value={formData.category || ''}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value, image: '', short_desc: '', long_desc: '' })}
-                      required
-                      className="w-full bg-[#1a2332] border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-white"
-                    >
-                      <option value="" disabled>-- Pilih Kategori --</option>
-                      <option value="Panduan Menanam">Panduan Menanam</option>
-                      <option value="Panduan Membuat Pupuk">Panduan Membuat Pupuk</option>
-                    </select>
-                  </div>
+                {formData.category === 'Panduan Menanam' && (
+                  <>
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Gambar Ilustrasi</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
+                        className={FILE_INPUT_CLASS}
+                      />
+                    </div>
 
-                  {formData.category === 'Panduan Menanam' && (
-                    <>
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Image</label>
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Deskripsi Singkat</label>
+                      <textarea
+                        placeholder="Deskripsi singkat konten..."
+                        value={formData.short_desc || ''}
+                        onChange={(e) => setFormData({ ...formData, short_desc: e.target.value })}
+                        className={`${INPUT_CLASS} h-20 resize-none`}
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Deskripsi Lengkap</label>
+                      <textarea
+                        placeholder="Deskripsi lengkap konten..."
+                        value={formData.long_desc || ''}
+                        onChange={(e) => setFormData({ ...formData, long_desc: e.target.value })}
+                        className={`${INPUT_CLASS} h-28 resize-none`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={LABEL_CLASS}>Manfaat</label>
+                      <textarea
+                        placeholder="Manfaat tanaman ini..."
+                        value={formData.benefits || ''}
+                        onChange={(e) => setFormData({ ...formData, benefits: e.target.value })}
+                        className={`${INPUT_CLASS} h-20 resize-none`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={LABEL_CLASS}>Langkah Penanaman</label>
+                      <textarea
+                        placeholder="Langkah-langkah penanaman..."
+                        value={formData.planting_steps || ''}
+                        onChange={(e) => setFormData({ ...formData, planting_steps: e.target.value })}
+                        className={`${INPUT_CLASS} h-20 resize-none`}
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Tips Perawatan</label>
+                      <textarea
+                        placeholder="Tips perawatan tanaman..."
+                        value={formData.care_tips || ''}
+                        onChange={(e) => setFormData({ ...formData, care_tips: e.target.value })}
+                        className={`${INPUT_CLASS} h-20 resize-none`}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {formData.category === 'Panduan Membuat Pupuk' && (
+                  <>
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Tautan Video YouTube</label>
+                      <div className="relative">
+                        <PlayCircle className="w-4 h-4 text-rose-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-500 file:text-slate-900 file:font-bold hover:file:bg-emerald-400 cursor-pointer"
+                          type="url"
+                          placeholder="Contoh: https://www.youtube.com/watch?v=..."
+                          value={typeof formData.image === 'string' ? formData.image : ''}
+                          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                          required
+                          className={`${INPUT_CLASS} pl-10`}
                         />
                       </div>
-
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Short Description</label>
-                        <textarea
-                          placeholder="Deskripsi singkat konten..."
-                          value={formData.short_desc || ''}
-                          onChange={(e) => setFormData({ ...formData, short_desc: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-24 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Long Description</label>
-                        <textarea
-                          placeholder="Deskripsi lengkap konten..."
-                          value={formData.long_desc || ''}
-                          onChange={(e) => setFormData({ ...formData, long_desc: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-32 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Benefits</label>
-                        <textarea
-                          placeholder="Manfaat tanaman ini..."
-                          value={formData.benefits || ''}
-                          onChange={(e) => setFormData({ ...formData, benefits: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-24 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Planting Steps</label>
-                        <textarea
-                          placeholder="Langkah-langkah penanaman..."
-                          value={formData.planting_steps || ''}
-                          onChange={(e) => setFormData({ ...formData, planting_steps: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-24 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Care Tips</label>
-                        <textarea
-                          placeholder="Tips perawatan tanaman..."
-                          value={formData.care_tips || ''}
-                          onChange={(e) => setFormData({ ...formData, care_tips: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-24 resize-none text-white"
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {formData.category === 'Panduan Membuat Pupuk' && (
-                    <>
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">YouTube Link</label>
-                        <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg">▶️</span>
-                          <input
-                            type="url"
-                            placeholder="Contoh: https://www.youtube.com/watch?v=..."
-                            value={typeof formData.image === 'string' ? formData.image : ''}
-                            onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                            required
-                            className="w-full bg-white/5 border border-white/10 pl-12 pr-4 py-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-white"
+                      {previewVideoId && (
+                        <div className="mt-2 rounded-xl overflow-hidden border border-[#E7ECE7]">
+                          <img
+                            src={`https://img.youtube.com/vi/${previewVideoId}/hqdefault.jpg`}
+                            alt="YouTube Thumbnail"
+                            className="w-full h-40 object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                            }}
                           />
                         </div>
-                        {previewVideoId && (
-                          <div className="mt-2 rounded-xl overflow-hidden border border-white/10">
-                            <img
-                              src={`https://img.youtube.com/vi/${previewVideoId}/hqdefault.jpg`}
-                              alt="YouTube Thumbnail"
-                              className="w-full h-40 object-cover"
-                              onError={(e) => {
-                                e.target.style.display = 'none';
-                              }}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Description</label>
-                        <textarea
-                          placeholder="Deskripsi lengkap panduan pembuatan pupuk..."
-                          value={formData.long_desc || ''}
-                          onChange={(e) => setFormData({ ...formData, long_desc: e.target.value })}
-                          required
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-32 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Ingredients (Bahan-bahan)</label>
-                        <textarea
-                          placeholder="Contoh: 1kg sampah dapur, 2L air..."
-                          value={formData.benefits || ''}
-                          onChange={(e) => setFormData({ ...formData, benefits: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-24 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Tools (Alat yang Dibutuhkan)</label>
-                        <textarea
-                          placeholder="Contoh: ember, sekop, sarung tangan..."
-                          value={formData.care_tips || ''}
-                          onChange={(e) => setFormData({ ...formData, care_tips: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-24 resize-none text-white"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1 md:col-span-2">
-                        <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Making Steps (Langkah Pembuatan)</label>
-                        <textarea
-                          placeholder="1. Siapkan bahan... 2. Campurkan..."
-                          value={formData.planting_steps || ''}
-                          onChange={(e) => setFormData({ ...formData, planting_steps: e.target.value })}
-                          className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-32 resize-none text-white"
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {!formData.category && (
-                    <div className="md:col-span-2 flex items-center justify-center gap-3 p-6 rounded-2xl border border-dashed border-white/10 text-slate-500">
-                      <span className="text-2xl">☝️</span>
-                      <p className="text-sm font-bold">Pilih kategori terlebih dahulu untuk melihat field tambahan</p>
+                      )}
                     </div>
-                  )}
-                </div>
-              )}
 
-              {activeTab === 'news' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1 md:col-span-2">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Title</label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: Harga Padi Naik Pesat"
-                      value={formData.title || ''}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      required
-                      className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-white"
-                    />
-                  </div>
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Deskripsi</label>
+                      <textarea
+                        placeholder="Deskripsi lengkap panduan pembuatan pupuk..."
+                        value={formData.long_desc || ''}
+                        onChange={(e) => setFormData({ ...formData, long_desc: e.target.value })}
+                        required
+                        className={`${INPUT_CLASS} h-28 resize-none`}
+                      />
+                    </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Category</label>
-                    <select
-                      value={formData.category || ''}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                      required
-                      className="w-full bg-[#1a2332] border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-white"
-                    >
-                      <option value="" disabled>-- Pilih Kategori --</option>
-                      <option value="Teknologi">Teknologi</option>
-                      <option value="Harga Pasar">Harga Pasar</option>
-                      <option value="Cuaca & Iklim">Cuaca & Iklim</option>
-                      <option value="Hama & Penyakit">Hama & Penyakit</option>
-                      <option value="Kebijakan Pertanian">Kebijakan Pertanian</option>
-                    </select>
-                  </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Bahan-bahan</label>
+                      <textarea
+                        placeholder="Contoh: 1kg sampah dapur, 2L air..."
+                        value={formData.benefits || ''}
+                        onChange={(e) => setFormData({ ...formData, benefits: e.target.value })}
+                        className={`${INPUT_CLASS} h-20 resize-none`}
+                      />
+                    </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Post Date</label>
-                    <input
-                      type="date"
-                      value={formData.post_date || ''}
-                      onChange={(e) => setFormData({ ...formData, post_date: e.target.value })}
-                      required
-                      className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-white"
-                    />
-                  </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Alat yang Dibutuhkan</label>
+                      <textarea
+                        placeholder="Contoh: ember, sekop, sarung tangan..."
+                        value={formData.care_tips || ''}
+                        onChange={(e) => setFormData({ ...formData, care_tips: e.target.value })}
+                        className={`${INPUT_CLASS} h-20 resize-none`}
+                      />
+                    </div>
 
-                  <div className="flex flex-col gap-1 md:col-span-2">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Image</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
-                      className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-500 file:text-slate-900 file:font-bold hover:file:bg-emerald-400 cursor-pointer"
-                    />
-                  </div>
+                    <div className="md:col-span-2">
+                      <label className={LABEL_CLASS}>Langkah Pembuatan</label>
+                      <textarea
+                        placeholder="1. Siapkan bahan... 2. Campurkan..."
+                        value={formData.planting_steps || ''}
+                        onChange={(e) => setFormData({ ...formData, planting_steps: e.target.value })}
+                        className={`${INPUT_CLASS} h-24 resize-none`}
+                      />
+                    </div>
+                  </>
+                )}
 
-                  <div className="flex flex-col gap-1 md:col-span-2">
-                    <label className="text-xs text-slate-400 font-bold uppercase tracking-wider px-1">Description</label>
-                    <textarea
-                      placeholder="Isi berita selengkapnya..."
-                      value={formData.long_desc || ''}
-                      onChange={(e) => setFormData({ ...formData, long_desc: e.target.value })}
-                      required
-                      className="w-full bg-white/5 border border-white/10 p-4 rounded-2xl outline-none focus:ring-2 ring-emerald-500/50 h-32 resize-none text-white"
-                    />
+                {!formData.category && (
+                  <div className="md:col-span-2 p-5 rounded-xl border border-dashed border-[#E7ECE7] bg-[#F7F9F5] text-center text-xs font-semibold text-[#78847B]">
+                    Pilih kategori modul terlebih dahulu untuk menampilkan field tambahan.
                   </div>
-                </div>
-              )}
-
-              {activeTab === 'discussions' && (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1 flex items-center gap-2">
-                      Discussion Content
-                      {modalMode === 'edit' && <span className="text-[10px] bg-white/5 px-2 py-0.5 rounded text-slate-600">READ ONLY</span>}
-                    </label>
-                    <textarea
-                      value={formData.content || ''}
-                      onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                      required
-                      readOnly={modalMode === 'edit'}
-                      className={`w-full border border-white/10 p-4 rounded-2xl outline-none h-32 transition-all ${modalMode === 'edit' ? 'bg-white/[0.02] text-slate-500 cursor-not-allowed border-dashed' : 'bg-white/5 focus:ring-2 ring-emerald-500/50'}`}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-black text-emerald-500 uppercase tracking-widest ml-1 underline decoration-emerald-500/30">Official Answer / Solution</label>
-                    <textarea
-                      placeholder="Write the verified solution here..."
-                      value={formData.answer || ''}
-                      onChange={(e) => setFormData({ ...formData, answer: e.target.value })}
-                      className="w-full bg-emerald-500/5 border border-emerald-500/20 p-4 rounded-2xl outline-none h-32 focus:ring-2 ring-emerald-500/50 text-white font-bold"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-6 border-t border-white/5 flex gap-4">
-                <button
-                  type="submit"
-                  disabled={isSubmitting || deletingId !== null}
-                  className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-900 py-4 rounded-2xl font-black transition-all shadow-xl shadow-emerald-500/20 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-slate-900/20 border-t-slate-900 rounded-full animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    modalMode === 'add' ? 'Confirm Addition' : 'Save Changes'
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  disabled={isSubmitting}
-                  className="px-8 py-4 bg-white/5 hover:bg-white/10 text-white rounded-2xl font-black border border-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cancel
-                </button>
+                )}
               </div>
-            </form>
-          </div>
-        </div>
+            )}
+
+            {activeTab === 'news' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className={LABEL_CLASS}>Judul Berita</label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Harga Padi Naik Pesat"
+                    value={formData.title || ''}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    required
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Kategori</label>
+                  <select
+                    value={formData.category || ''}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    required
+                    className={`w-full ${SELECT_CLASS}`}
+                  >
+                    <option value="" disabled>
+                      -- Pilih Kategori --
+                    </option>
+                    <option value="Teknologi">Teknologi</option>
+                    <option value="Harga Pasar">Harga Pasar</option>
+                    <option value="Cuaca & Iklim">Cuaca & Iklim</option>
+                    <option value="Hama & Penyakit">Hama & Penyakit</option>
+                    <option value="Kebijakan Pertanian">Kebijakan Pertanian</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Tanggal Publikasi</label>
+                  <input
+                    type="date"
+                    value={formData.post_date || ''}
+                    onChange={(e) => setFormData({ ...formData, post_date: e.target.value })}
+                    required
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={LABEL_CLASS}>Gambar Berita</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
+                    className={FILE_INPUT_CLASS}
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className={LABEL_CLASS}>Isi Berita</label>
+                  <textarea
+                    placeholder="Isi berita selengkapnya..."
+                    value={formData.long_desc || ''}
+                    onChange={(e) => setFormData({ ...formData, long_desc: e.target.value })}
+                    required
+                    className={`${INPUT_CLASS} h-28 resize-none`}
+                  />
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'discussions' && (
+              <div className="space-y-4">
+                <div>
+                  <label className={LABEL_CLASS}>Pertanyaan / Konten Diskusi</label>
+                  <textarea
+                    value={formData.content || ''}
+                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                    required
+                    readOnly={modalMode === 'edit'}
+                    className={`h-28 ${
+                      modalMode === 'edit'
+                        ? 'w-full bg-[#F7F9F5] border border-[#E7ECE7] rounded-xl px-3.5 py-2.5 text-sm text-[#78847B] cursor-not-allowed'
+                        : INPUT_CLASS
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#246B45] block mb-1.5">
+                    Jawaban Resmi Admin / Solusi
+                  </label>
+                  <textarea
+                    placeholder="Tulis solusi atau jawaban terverifikasi di sini..."
+                    value={formData.answer || ''}
+                    onChange={(e) => setFormData({ ...formData, answer: e.target.value })}
+                    className={`${INPUT_CLASS} h-28 border-[#C5DEC7]`}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="pt-4 border-t border-[#E7ECE7] flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                disabled={isSubmitting}
+                className={BTN_SECONDARY}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || deletingId !== null}
+                className={BTN_PRIMARY}
+              >
+                {isSubmitting ? 'Menyimpan...' : modalMode === 'add' ? 'Simpan Konten' : 'Simpan Perubahan'}
+              </button>
+            </div>
+          </form>
+        </DashboardModal>
       )}
-    </div>
+    </DashboardLayout>
   );
 };
 

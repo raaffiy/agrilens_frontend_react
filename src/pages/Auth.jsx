@@ -1,16 +1,72 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import API_BASE_URL from '../services/api';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Sprout,
+  Mail,
+  Lock,
+  User,
+  Phone,
+  Store,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  ShoppingBag,
+  Trees,
+  MapPin,
+  FileText,
+  ImagePlus,
+  Info,
+} from 'lucide-react';
+import {
+  BTN_PRIMARY,
+  CARD_CLASS,
+  FILE_INPUT_CLASS,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  SUBCARD_CLASS,
+} from '../components/dashboard/DashboardUI';
+import { apiFetch } from '../services/api';
+import { useApp } from '../context/useApp';
 
 const Auth = () => {
-  const [page, setPage] = useState('login');
+  const [mode, setMode] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ email: '', password: '', nama: '' });
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [logoPreview, setLogoPreview] = useState('');
+  const [formData, setFormData] = useState({
+    nama: '',
+    email: '',
+    password: '',
+    role: 'buyer',
+    phone: '',
+    store_name: '',
+    address: '',
+    bio: '',
+    logo: null,
+  });
 
-  const togglePasswordVisibility = () => {
-    setShowPassword((prev) => !prev);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { loginAuth, showToast } = useApp();
+
+  const redirectByUser = (loggedUser) => {
+    const returnTo = location.state?.from;
+    if (returnTo) {
+      navigate(returnTo);
+      return;
+    }
+    if (loggedUser.role === 'admin') {
+      navigate('/admin/dashboard');
+    } else if (loggedUser.role === 'seller') {
+      if (loggedUser.seller_profile?.verification_status === 'approved') {
+        navigate('/seller/dashboard');
+      } else {
+        navigate('/seller/verification');
+      }
+    } else {
+      navigate('/marketplace');
+    }
   };
 
   const handleLogin = async (e) => {
@@ -22,199 +78,442 @@ const Auth = () => {
       return;
     }
 
+    setSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/login`, {
+      const data = await apiFetch('/api/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ email: formData.email, password: formData.password }),
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
       });
-      const data = await response.json();
 
-      if (response.ok && data.user) {
-        localStorage.setItem('user', JSON.stringify(data.user));
-        navigate('/admin/konten');
-      } else {
-        setError(data.message || 'Login gagal. Periksa email dan password Anda.');
-      }
-    } catch {
-      setError('Terjadi kesalahan koneksi ke server.');
+      loginAuth(data.token, data.user);
+      showToast(`Selamat datang kembali, ${data.user.nama}!`, 'success');
+      redirectByUser(data.user);
+    } catch (err) {
+      setError(err.message || 'Login gagal. Periksa email dan password Anda.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLogoChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setFormData((prev) => ({ ...prev, logo: file }));
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setLogoPreview(String(reader.result || ''));
+      reader.readAsDataURL(file);
+    } else {
+      setLogoPreview('');
     }
   };
 
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          nama: formData.nama,
-          email: formData.email,
-          password: formData.password,
-        }),
-      });
-      const data = await response.json();
 
-      if (response.ok) {
-        alert('Registrasi berhasil! Silakan login.');
-        setPage('login');
-        setFormData({ ...formData, password: '' });
-      } else {
-        const validationMsg = data.errors ? Object.values(data.errors).flat()[0] : null;
-        setError(validationMsg || data.message || 'Registrasi gagal. Silakan coba lagi.');
+    if (formData.password.length < 8) {
+      setError('Password minimal 8 karakter.');
+      return;
+    }
+
+    if (formData.role === 'seller') {
+      if (
+        !formData.nama.trim() ||
+        !formData.phone.trim() ||
+        !formData.store_name.trim() ||
+        !formData.address.trim() ||
+        !formData.bio.trim() ||
+        !formData.email.trim()
+      ) {
+        setError('Seluruh data wajib pendaftaran akun Seller harus diisi.');
+        return;
       }
-    } catch {
-      setError('Terjadi kesalahan koneksi ke server.');
+      if (!formData.logo) {
+        setError('Logo / foto toko wajib diunggah untuk pengajuan akun Seller.');
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      let data;
+      if (formData.role === 'seller') {
+        const fd = new FormData();
+        fd.append('nama', formData.nama.trim());
+        fd.append('email', formData.email.trim());
+        fd.append('password', formData.password);
+        fd.append('role', 'seller');
+        fd.append('phone', formData.phone.trim());
+        fd.append('store_name', formData.store_name.trim());
+        fd.append('address', formData.address.trim());
+        fd.append('bio', formData.bio.trim());
+        fd.append('logo', formData.logo);
+
+        data = await apiFetch('/api/register', {
+          method: 'POST',
+          body: fd,
+        });
+      } else {
+        data = await apiFetch('/api/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            nama: formData.nama.trim(),
+            email: formData.email.trim(),
+            password: formData.password,
+            role: 'buyer',
+            phone: formData.phone.trim() || null,
+          }),
+        });
+      }
+
+      loginAuth(data.token, data.user);
+      showToast(
+        formData.role === 'seller'
+          ? 'Pengajuan akun Seller dikirim! Menunggu verifikasi Admin.'
+          : 'Akun Buyer berhasil dibuat!',
+        formData.role === 'seller' ? 'info' : 'success'
+      );
+      redirectByUser(data.user);
+    } catch (err) {
+      setError(err.message || 'Registrasi gagal.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center p-4 text-white">
-      <main className="w-full max-w-md relative">
-        <Link to="/" className="absolute top-0 left-1/2 -translate-x-1/2 -mt-12 bg-black/50 p-2 rounded-full text-gray-300 hover:text-white hover:bg-green-600 transition-all duration-300">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
+    <div className="relative overflow-hidden min-h-[82vh] flex items-center justify-center p-4 sm:p-6">
+      <div className="pointer-events-none absolute -top-24 left-1/4 w-80 h-80 rounded-full bg-[#DCEBDD]/60 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 right-1/4 w-80 h-80 rounded-full bg-teal-100/50 blur-3xl" />
+
+      <div className={`relative z-10 w-full ${mode === 'register' && formData.role === 'seller' ? 'max-w-2xl' : 'max-w-lg'} animate-fade-up`}>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#78847B] hover:text-[#246B45] mb-4 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Kembali ke Beranda
         </Link>
 
-        {error && (
-          <div className="bg-rose-500/20 border border-rose-500 text-rose-300 p-3 rounded-xl mb-4 text-sm text-center">
-            {error}
+        <div className={`${CARD_CLASS} p-6 sm:p-8`}>
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-[#246B45] text-white shadow-[0_6px_22px_rgba(36,107,69,0.32)] flex items-center justify-center mx-auto mb-3">
+              <Sprout className="w-6 h-6" />
+            </div>
+            <h1 className="text-2xl font-bold text-[#1D2922]">
+              Agri<span className="text-[#246B45]">Lens</span> Account
+            </h1>
+            <p className="text-sm text-[#78847B] mt-1">
+              {mode === 'login'
+                ? 'Masuk sesuai role Admin, Seller, atau Buyer'
+                : formData.role === 'seller'
+                  ? 'Lengkapi formulir pengajuan akun Seller untuk diverifikasi Admin'
+                  : 'Daftar akun baru Buyer Marketplace AgriLens'}
+            </p>
           </div>
-        )}
 
-        {page === 'login' && (
-          <section className="bg-black/70 backdrop-blur-xl border border-white/10 p-8 rounded-2xl shadow-2xl">
-            <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold text-white">🌿 <span className="text-green-400">Agri</span>Lens</h1>
-              <p className="text-gray-300 mt-2">Selamat Datang Kembali</p>
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-[#F7F9F5] border border-[#E7ECE7] mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError('');
+              }}
+              className={`py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                mode === 'login'
+                  ? 'bg-[#246B45] text-white shadow-xs'
+                  : 'text-[#78847B] hover:text-[#1D2922]'
+              }`}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError('');
+              }}
+              className={`py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                mode === 'register'
+                  ? 'bg-[#246B45] text-white shadow-xs'
+                  : 'text-[#78847B] hover:text-[#1D2922]'
+              }`}
+            >
+              Daftar Akun
+            </button>
+          </div>
+
+          {error && (
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm text-center font-semibold">
+              {error}
             </div>
+          )}
 
-            <form className="space-y-6" onSubmit={handleLogin}>
-              <div className="relative">
-                <input
-                  type="email"
-                  placeholder="Email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full p-3 pl-4 rounded-lg bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white/10 transition-all"
-                />
+          {mode === 'login' ? (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className={LABEL_CLASS}>Email</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="email@agrilens.test"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className={`${INPUT_CLASS} pl-10`}
+                  />
+                </div>
               </div>
 
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Password"
-                  required
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full p-3 pl-4 pr-10 rounded-lg bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white/10 transition-all"
-                />
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 cursor-pointer" onClick={togglePasswordVisibility}>
-                  {showPassword ? '👁️' : '👁️‍🗨️'}
-                </span>
+              <div>
+                <label className={LABEL_CLASS}>Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Minimal 8 karakter"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    className={`${INPUT_CLASS} pl-10 pr-11`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#78847B] hover:text-[#1D2922]"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full bg-green-600 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 text-lg hover:bg-green-500"
-              >
-                Login
-              </button>
-            </form>
-          </section>
-        )}
-
-        {page === 'register' && (
-          <section className="bg-black/70 backdrop-blur-xl border border-white/10 p-8 rounded-2xl shadow-2xl">
-            <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold text-white">🌿 <span className="text-green-400">Agri</span>Lens</h1>
-              <p className="text-gray-300 mt-2">Buat Akun Baru</p>
-            </div>
-
-            <form className="space-y-5" onSubmit={handleRegister}>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Nama Lengkap"
-                  required
-                  value={formData.nama}
-                  onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-                  className="w-full p-3 pl-4 rounded-lg bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white/10 transition-all"
-                />
-              </div>
-              <div className="relative">
-                <input
-                  type="email"
-                  placeholder="Email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full p-3 pl-4 rounded-lg bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white/10 transition-all"
-                />
-              </div>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Password"
-                  required
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full p-3 pl-4 pr-10 rounded-lg bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white/10 transition-all"
-                />
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 cursor-pointer" onClick={togglePasswordVisibility}>
-                  {showPassword ? '👁️' : '👁️‍🗨️'}
-                </span>
-              </div>
-
-              <button type="submit" className="w-full bg-green-600 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 text-lg hover:bg-green-500">
-                Register
+              <button type="submit" disabled={submitting} className={`w-full ${BTN_PRIMARY} py-3`}>
+                {submitting ? 'Memproses...' : 'Masuk Sekarang'}
               </button>
 
-              <p className="text-center text-sm pt-4 text-gray-300">
-                Sudah punya akun?{' '}
-                <span
-                  onClick={() => {
-                    setPage('login');
-                    setError('');
-                  }}
-                  className="text-green-300 hover:text-green-200 cursor-pointer font-semibold"
-                >
-                  Login
-                </span>
-              </p>
+              <div className={`${SUBCARD_CLASS} mt-4 p-3.5 text-xs text-[#78847B] space-y-1`}>
+                <p className="font-semibold text-[#1D2922]">Akun Demo Hasil Seeder:</p>
+                <p>
+                  • Seller & Greenhouse:{' '}
+                  <span className="font-semibold text-[#246B45]">seller@agrilens.test</span> /{' '}
+                  <span className="font-semibold text-[#1D2922]">password123</span>
+                </p>
+                <p>
+                  • Buyer:{' '}
+                  <span className="font-semibold text-sky-700">buyer@agrilens.test</span> /{' '}
+                  <span className="font-semibold text-[#1D2922]">password123</span>
+                </p>
+              </div>
             </form>
-          </section>
-        )}
-
-        {page === 'forgot' && (
-          <section className="bg-black/70 backdrop-blur-xl border border-white/10 p-8 rounded-2xl shadow-2xl">
-            <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold text-white">Lupa Password?</h1>
-              <p className="text-gray-300 mt-2">Kami akan bantu reset password Anda.</p>
-            </div>
-
-            <form className="space-y-6">
-              <div className="relative">
-                <input type="email" placeholder="Masukkan email terdaftar" required className="w-full p-3 pl-4 rounded-lg bg-white/5 border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-400 focus:bg-white/10 transition-all" />
+          ) : (
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div>
+                <label className={LABEL_CLASS}>Daftar Sebagai</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData({ ...formData, role: 'buyer' });
+                      setError('');
+                    }}
+                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      formData.role === 'buyer'
+                        ? 'bg-[#DCEBDD]/70 border-[#246B45] text-[#1D2922]'
+                        : 'bg-[#F7F9F5] border-[#E7ECE7] text-[#78847B] hover:border-[#C5DEC7]'
+                    }`}
+                  >
+                    <ShoppingBag className="w-5 h-5 text-[#246B45] mb-1.5" />
+                    <p className="font-bold text-sm text-[#1D2922]">Buyer</p>
+                    <p className="text-[11px] text-[#78847B]">Beli tanaman COD di Gate 1–4</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData({ ...formData, role: 'seller' });
+                      setError('');
+                    }}
+                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      formData.role === 'seller'
+                        ? 'bg-[#DCEBDD]/70 border-[#246B45] text-[#1D2922]'
+                        : 'bg-[#F7F9F5] border-[#E7ECE7] text-[#78847B] hover:border-[#C5DEC7]'
+                    }`}
+                  >
+                    <Trees className="w-5 h-5 text-[#246B45] mb-1.5" />
+                    <p className="font-bold text-sm text-[#1D2922]">Seller</p>
+                    <p className="text-[11px] text-[#78847B]">Ajukan Greenhouse & Toko (Verifikasi Admin)</p>
+                  </button>
+                </div>
               </div>
 
-              <button type="submit" className="w-full bg-green-600 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 text-lg hover:bg-green-500">
-                Kirim Link Reset
-              </button>
+              {formData.role === 'seller' && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                  <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <span>
+                    Pengajuan akun <strong>Seller</strong> akan berstatus <strong>Menunggu Verifikasi</strong>. Akses Dashboard Seller dibuka setelah Admin menyetujui pengajuan Anda.
+                  </span>
+                </div>
+              )}
 
-              <p className="text-center text-sm pt-4 text-gray-300">
-                Ingat password?{' '}
-                <span onClick={() => setPage('login')} className="text-green-300 hover:text-green-200 cursor-pointer font-semibold">
-                  Kembali ke Login
-                </span>
-              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={LABEL_CLASS}>Nama Lengkap *</label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Nama lengkap Anda"
+                      value={formData.nama}
+                      onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                      className={`${INPUT_CLASS} pl-10`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>
+                    Nomor HP / WhatsApp {formData.role === 'seller' ? '*' : '(Opsional)'}
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      required={formData.role === 'seller'}
+                      placeholder="0812xxxxxxxx"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className={`${INPUT_CLASS} pl-10`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {formData.role === 'seller' && (
+                <div className="space-y-3.5 pt-1 border-t border-[#E7ECE7]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className={LABEL_CLASS}>Nama Toko *</label>
+                      <div className="relative">
+                        <Store className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Contoh: Kebun Hijau Lestari"
+                          value={formData.store_name}
+                          onChange={(e) => setFormData({ ...formData, store_name: e.target.value })}
+                          className={`${INPUT_CLASS} pl-10`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className={LABEL_CLASS}>Alamat Greenhouse / Toko *</label>
+                      <div className="relative">
+                        <MapPin className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Alamat lengkap greenhouse"
+                          value={formData.address}
+                          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                          className={`${INPUT_CLASS} pl-10`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={LABEL_CLASS}>Biografi atau Deskripsi Toko *</label>
+                    <div className="relative">
+                      <FileText className="w-4 h-4 text-[#78847B] absolute left-3.5 top-3" />
+                      <textarea
+                        rows="3"
+                        required
+                        placeholder="Jelaskan profil greenhouse, jenis tanaman yang dibudidayakan, dan keunggulan toko..."
+                        value={formData.bio}
+                        onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                        className={`${INPUT_CLASS} pl-10`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={LABEL_CLASS}>Logo / Foto Toko * (JPEG, PNG, WEBP)</label>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <div className="w-16 h-16 rounded-xl bg-[#F7F9F5] border border-[#E7ECE7] flex items-center justify-center overflow-hidden shrink-0">
+                        {logoPreview ? (
+                          <img src={logoPreview} alt="Preview Logo" className="w-full h-full object-cover" />
+                        ) : (
+                          <ImagePlus className="w-6 h-6 text-[#78847B]" />
+                        )}
+                      </div>
+                      <input
+                        type="file"
+                        required
+                        accept="image/jpeg,image/jpg,image/png,image/webp"
+                        onChange={handleLogoChange}
+                        className={FILE_INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className={LABEL_CLASS}>Email *</label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      placeholder="email@contoh.com"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className={`${INPUT_CLASS} pl-10`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={LABEL_CLASS}>Password (min. 8 karakter) *</label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Minimal 8 karakter"
+                      value={formData.password}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      className={`${INPUT_CLASS} pl-10 pr-11`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#78847B] hover:text-[#1D2922]"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" disabled={submitting} className={`w-full ${BTN_PRIMARY} py-3`}>
+                {submitting
+                  ? 'Mengirim Pengajuan...'
+                  : formData.role === 'seller'
+                    ? 'Ajukan Akun'
+                    : 'Buat Akun Sekarang'}
+              </button>
             </form>
-          </section>
-        )}
-      </main>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

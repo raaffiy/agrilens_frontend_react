@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import API_BASE_URL, { getYouTubeThumbnail, getYouTubeVideoId, resolveAssetUrl } from '../services/api';
+import { ArrowLeft, BookOpen, Sprout, CheckCircle2, Wrench } from 'lucide-react';
+import { BTN_PRIMARY, CARD_CLASS, StatusBadge, SUBCARD_CLASS } from '../components/dashboard/DashboardUI';
+import { apiFetch, getYouTubeThumbnail, getYouTubeVideoId, resolveAssetUrl } from '../services/api';
 
 const ModuleDetails = () => {
   const { id } = useParams();
@@ -12,16 +14,11 @@ const ModuleDetails = () => {
     const fetchDetails = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/api/modules/${id}`);
-        if (!response.ok) {
-          setModule(null);
-        } else {
-          const data = await response.json();
-          setModule(data);
-        }
-
-        const relatedRes = await fetch(`${API_BASE_URL}/api/modules`);
-        const allModules = await relatedRes.json();
+        const [detailData, allModules] = await Promise.all([
+          apiFetch(`/api/modules/${id}`).catch(() => null),
+          apiFetch('/api/modules').catch(() => []),
+        ]);
+        setModule(detailData);
         const filtered = (Array.isArray(allModules) ? allModules : [])
           .filter((m) => m.id !== parseInt(id, 10))
           .slice(0, 3);
@@ -39,20 +36,22 @@ const ModuleDetails = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-white">
-        <div className="w-12 h-12 border-4 border-green-500/20 border-t-green-500 rounded-full animate-spin" />
-        <p className="animate-pulse font-semibold tracking-widest uppercase text-sm text-gray-400">Memuat modul...</p>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 text-[#78847B]">
+        <div className="w-10 h-10 border-4 border-[#DCEBDD] border-t-[#246B45] rounded-full animate-spin" />
+        <p className="font-semibold text-xs uppercase tracking-wider">Memuat modul...</p>
       </div>
     );
   }
 
   if (!module) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 text-white p-6 text-center">
-        <div className="text-8xl">🏜️</div>
-        <h1 className="text-3xl font-bold">Modul Tidak Ditemukan</h1>
-        <p className="text-gray-400">Maaf, panduan yang Anda cari tidak tersedia atau telah dihapus.</p>
-        <Link to="/module" className="bg-green-600 hover:bg-green-500 text-white px-10 py-4 rounded-2xl font-semibold transition">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-[#DCEBDD] text-[#246B45] flex items-center justify-center">
+          <BookOpen className="w-7 h-7" />
+        </div>
+        <h1 className="text-2xl font-bold text-[#1D2922]">Modul Tidak Ditemukan</h1>
+        <p className="text-sm text-[#78847B]">Maaf, panduan yang Anda cari tidak tersedia atau telah dihapus.</p>
+        <Link to="/module" className={BTN_PRIMARY}>
           Kembali ke Edukasi
         </Link>
       </div>
@@ -65,151 +64,171 @@ const ModuleDetails = () => {
     return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
   };
 
-  const fallbackSrc = 'https://placehold.co/800x800/1e293b/4ade80?text=AgriLens';
+  const fallbackSrc = 'https://placehold.co/800x800/f7f9f5/246b45?text=AgriLens';
   const imgSrc = resolveAssetUrl(module.image, fallbackSrc);
 
   return (
     <>
-      <style>{`
-        @keyframes fade-in-right {
-          from { opacity: 0; transform: translateX(-20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes fade-in-left {
-          from { opacity: 0; transform: translateX(20px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        .animate-fade-in-right { animation: fade-in-right 0.8s ease-out forwards; }
-        .animate-fade-in-left { animation: fade-in-left 0.8s ease-out forwards; }
-      `}</style>
+      <header className="relative overflow-hidden bg-white border-b border-[#E7ECE7]">
+        <div className="pointer-events-none absolute -top-24 right-1/4 w-72 h-72 rounded-full bg-[#DCEBDD]/55 blur-3xl" />
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 py-10 max-w-6xl">
+          <Link
+            to="/module"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#78847B] hover:text-[#246B45] mb-6 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali ke Daftar Modul
+          </Link>
 
-      <header className="relative bg-black/30 backdrop-blur-xl border-b-2 border-green-500/30">
-        <div className="container mx-auto px-6 md:px-20 py-12 grid md:grid-cols-2 gap-12 items-center">
-          <div className="text-center md:text-left animate-fade-in-right">
-            <h1 className="text-5xl lg:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
-              {module.category === 'Panduan Membuat Pupuk' ? 'Panduan Lengkap Membuat ' : 'Panduan Lengkap Menanam '}
-              <span className="text-green-400 block">{module.title}</span>
-            </h1>
-            <p className="text-gray-300 mt-4 text-lg max-w-lg mx-auto md:mx-0">
-              {module.short_desc}
-            </p>
-          </div>
+          <div className="grid md:grid-cols-12 gap-8 items-center animate-fade-up">
+            <div className="md:col-span-7 space-y-4">
+              {module.category && (
+                <StatusBadge tone="green">
+                  <Sprout className="w-3.5 h-3.5" />
+                  {module.category}
+                </StatusBadge>
+              )}
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#1D2922] leading-tight">
+                {module.category === 'Panduan Membuat Pupuk'
+                  ? 'Panduan Lengkap Membuat '
+                  : 'Panduan Lengkap Menanam '}
+                <span className="text-[#246B45] block mt-1">{module.title}</span>
+              </h1>
+              {module.short_desc && (
+                <p className="text-[#78847B] text-sm sm:text-base max-w-xl leading-relaxed">
+                  {module.short_desc}
+                </p>
+              )}
+            </div>
 
-          <div className="flex justify-center items-center animate-fade-in-left">
-            <div className="relative w-full max-w-sm h-80 rounded-3xl overflow-hidden shadow-2xl border-4 border-green-500/30 group">
-              {module.category === 'Panduan Membuat Pupuk' && isYouTube(module.image) ? (
-                <iframe
-                  className="w-full h-full"
-                  src={getYouTubeEmbedUrl(module.image)}
-                  title={module.title}
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <>
+            <div className="md:col-span-5 flex justify-center">
+              <div className="relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-[#E7ECE7] bg-[#F7F9F5] shadow-[0_14px_34px_-10px_rgba(36,107,69,0.16)]">
+                {module.category === 'Panduan Membuat Pupuk' && isYouTube(module.image) ? (
+                  <iframe
+                    className="w-full h-full"
+                    src={getYouTubeEmbedUrl(module.image)}
+                    title={module.title}
+                    frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
                   <img
                     src={imgSrc}
                     alt={`Ilustrasi ${module.title}`}
-                    className="w-full h-full object-cover transition duration-500 transform group-hover:scale-110"
+                    className="w-full h-full object-cover"
                     onError={(e) => {
                       e.target.onerror = null;
                       e.target.src = fallbackSrc;
                     }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                  {module.category && (
-                    <div className="absolute bottom-4 left-4 p-2 bg-black/50 backdrop-blur-lg rounded-xl">
-                      <p className="text-sm text-white font-semibold">🌱 {module.category}</p>
-                    </div>
-                  )}
-                </>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-14">
-        <div className="bg-black/40 backdrop-blur-xl border border-green-500/40 rounded-3xl p-10 shadow-2xl">
+      <main className="container mx-auto px-4 sm:px-6 py-10 max-w-6xl space-y-12">
+        <div className={`${CARD_CLASS} p-6 sm:p-10 space-y-8`}>
           {module.long_desc && (
-            <>
-              <h2 className="text-2xl font-bold mb-4 text-green-400">Deskripsi Panduan</h2>
-              <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{module.long_desc}</p>
-            </>
+            <div className="space-y-2.5">
+              <h2 className="text-xl font-bold text-[#1D2922] flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#246B45]" />
+                Deskripsi Panduan
+              </h2>
+              <p className="text-[#78847B] leading-relaxed whitespace-pre-wrap text-sm sm:text-base">
+                {module.long_desc}
+              </p>
+            </div>
           )}
 
           {module.benefits && (
-            <>
-              <h2 className="text-2xl font-bold mt-10 mb-4 text-green-400">
+            <div className="space-y-2.5">
+              <h2 className="text-xl font-bold text-[#1D2922] flex items-center gap-2">
+                <Sprout className="w-5 h-5 text-[#246B45]" />
                 {module.category === 'Panduan Membuat Pupuk' ? 'Bahan-bahan' : 'Manfaat'}
               </h2>
-              <div className="border-green-500/20 p-6 rounded-xl">
-                <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{module.benefits}</p>
+              <div className={`${SUBCARD_CLASS} p-5`}>
+                <p className="text-[#1D2922] leading-relaxed whitespace-pre-wrap text-sm sm:text-base">
+                  {module.benefits}
+                </p>
               </div>
-            </>
+            </div>
           )}
 
           {module.planting_steps && (
-            <>
-              <h2 className="text-2xl font-bold mt-10 mb-4 text-green-400">Langkah-langkah</h2>
-              <div className="border-green-500/20 p-6 rounded-xl">
-                <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{module.planting_steps}</p>
+            <div className="space-y-2.5">
+              <h2 className="text-xl font-bold text-[#1D2922] flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-[#246B45]" />
+                Langkah-langkah
+              </h2>
+              <div className="p-5 rounded-xl bg-[#DCEBDD]/45 border border-[#C5DEC7]">
+                <p className="text-[#1D2922] leading-relaxed whitespace-pre-wrap text-sm sm:text-base">
+                  {module.planting_steps}
+                </p>
               </div>
-            </>
+            </div>
           )}
 
           {module.care_tips && (
-            <>
-              <h2 className="text-2xl font-bold mt-10 mb-4 text-green-400">
+            <div className="space-y-2.5">
+              <h2 className="text-xl font-bold text-[#1D2922] flex items-center gap-2">
+                <Wrench className="w-5 h-5 text-[#246B45]" />
                 {module.category === 'Panduan Membuat Pupuk' ? 'Alat yang Dibutuhkan' : 'Tips Perawatan'}
               </h2>
-              <div className="bg-gray-800/40 border border-green-500/20 p-6 rounded-xl">
-                <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{module.care_tips}</p>
+              <div className={`${SUBCARD_CLASS} p-5`}>
+                <p className="text-[#1D2922] leading-relaxed whitespace-pre-wrap text-sm sm:text-base">
+                  {module.care_tips}
+                </p>
               </div>
-            </>
+            </div>
           )}
 
-          <div className="text-center mt-12">
-            <Link
-              to="/module"
-              className="bg-green-600 hover:bg-green-500 text-white px-8 py-3 rounded-xl font-semibold transition inline-block"
-            >
-              ← Kembali ke Daftar Modul
+          <div className="pt-4 border-t border-[#E7ECE7] text-center">
+            <Link to="/module" className={BTN_PRIMARY}>
+              <ArrowLeft className="w-4 h-4" />
+              Kembali ke Daftar Modul
             </Link>
           </div>
         </div>
 
         {relatedModules.length > 0 && (
-          <section className="mt-16">
-            <h2 className="text-3xl font-bold text-center mb-10 text-white">
-              Modul <span className="text-green-400">Terkait</span>
+          <section className="space-y-6">
+            <h2 className="text-2xl font-bold text-[#1D2922]">
+              Modul <span className="text-[#246B45]">Terkait</span>
             </h2>
 
-            <div className="grid md:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-3 gap-6">
               {relatedModules.map((rel) => {
-                const relImg = rel.category === 'Panduan Membuat Pupuk'
-                  ? getYouTubeThumbnail(rel.image, 'https://placehold.co/600x400/1e293b/4ade80?text=AgriLens')
-                  : resolveAssetUrl(rel.image, 'https://placehold.co/600x400/1e293b/4ade80?text=AgriLens');
+                const relImg =
+                  rel.category === 'Panduan Membuat Pupuk'
+                    ? getYouTubeThumbnail(rel.image, 'https://placehold.co/600x400/f7f9f5/246b45?text=AgriLens')
+                    : resolveAssetUrl(rel.image, 'https://placehold.co/600x400/f7f9f5/246b45?text=AgriLens');
                 return (
                   <Link
                     key={rel.id}
                     to={`/module/${rel.id}`}
-                    className="group relative rounded-3xl overflow-hidden shadow-lg border border-green-500/20 hover:border-green-500/60 transition duration-500"
+                    className={`${CARD_CLASS} group overflow-hidden hover:border-[#246B45]/40 hover:shadow-[0_16px_36px_-10px_rgba(36,107,69,0.16)] hover:-translate-y-1 transition-all duration-300 flex flex-col`}
                   >
-                    <img
-                      src={relImg}
-                      alt={rel.title}
-                      className="w-full h-56 object-cover group-hover:scale-110 transition duration-500 opacity-80"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = 'https://placehold.co/600x400/1e293b/4ade80?text=AgriLens';
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                    <div className="absolute bottom-0 p-6">
-                      <h3 className="text-xl font-bold text-white group-hover:text-green-400 transition">{rel.title}</h3>
-                      <p className="text-gray-300 text-sm line-clamp-2">{rel.short_desc || rel.long_desc}</p>
+                    <div className="h-44 overflow-hidden bg-[#F7F9F5]">
+                      <img
+                        src={relImg}
+                        alt={rel.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = 'https://placehold.co/600x400/f7f9f5/246b45?text=AgriLens';
+                        }}
+                      />
+                    </div>
+                    <div className="p-5">
+                      <h3 className="text-base font-bold text-[#1D2922] group-hover:text-[#246B45] transition-colors">
+                        {rel.title}
+                      </h3>
+                      <p className="text-xs text-[#78847B] mt-1 line-clamp-2">
+                        {rel.short_desc || rel.long_desc}
+                      </p>
                     </div>
                   </Link>
                 );

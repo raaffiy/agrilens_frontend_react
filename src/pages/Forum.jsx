@@ -1,7 +1,20 @@
 import { useState, useEffect } from 'react';
-import API_BASE_URL from '../services/api';
+import { MessageSquare, Plus, Search, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react';
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  CARD_CLASS,
+  DashboardModal,
+  EmptyState,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  StatusBadge,
+} from '../components/dashboard/DashboardUI';
+import { apiFetch } from '../services/api';
+import { useApp } from '../context/useApp';
 
 const Forum = () => {
+  const { showToast } = useApp();
   const [discussions, setDiscussions] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -12,8 +25,7 @@ const Forum = () => {
 
   const fetchDiscussions = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/discussions`);
-      const data = await res.json();
+      const data = await apiFetch('/api/discussions');
       setDiscussions(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Gagal mengambil data:', err);
@@ -24,8 +36,7 @@ const Forum = () => {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE_URL}/api/discussions`)
-      .then((res) => res.json())
+    apiFetch('/api/discussions')
       .then((data) => {
         if (active) {
           setDiscussions(Array.isArray(data) ? data : []);
@@ -47,35 +58,20 @@ const Forum = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!newPost.content.trim()) {
-      alert('Isi pertanyaan tidak boleh kosong.');
-      return;
-    }
+    if (!newPost.content.trim()) return;
 
     setSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/discussions`, {
+      await apiFetch('/api/discussions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          content: newPost.content.trim(),
-        }),
+        body: JSON.stringify({ content: newPost.content.trim() }),
       });
-
-      const result = await response.json();
-
-      if (result.success) {
-        alert('Pertanyaan berhasil diposting!');
-        setShowModal(false);
-        setNewPost({ content: '' });
-        fetchDiscussions();
-      } else {
-        alert(`Gagal memposting pertanyaan: ${result.message || 'Terjadi kesalahan.'}`);
-      }
+      showToast('Pertanyaan berhasil diposting!', 'success');
+      setShowModal(false);
+      setNewPost({ content: '' });
+      fetchDiscussions();
     } catch (err) {
-      console.error('Error posting question:', err);
-      alert('Terjadi kesalahan koneksi ke server.');
+      showToast(err.message || 'Gagal memposting pertanyaan.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -84,133 +80,154 @@ const Forum = () => {
   const filteredDiscussions = discussions.filter((item) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return (
-      item.content?.toLowerCase().includes(q) ||
-      item.answer?.toLowerCase().includes(q)
-    );
+    return item.content?.toLowerCase().includes(q) || item.answer?.toLowerCase().includes(q);
   });
 
   return (
-    <div className="min-h-screen">
-      <section className="container mx-auto px-6 py-16 text-center">
-        <div className="bg-black/40 backdrop-blur-xl p-10 rounded-3xl shadow-2xl">
-          <h1 className="text-4xl md:text-6xl font-bold text-white">
-            Forum Diskusi & Tanya Jawab
+    <div className="space-y-8 pb-10">
+      <section className="relative overflow-hidden bg-white border-b border-[#E7ECE7] py-12">
+        <div className="pointer-events-none absolute -top-24 left-1/4 w-72 h-72 rounded-full bg-[#DCEBDD]/60 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/4 w-72 h-72 rounded-full bg-amber-100/40 blur-3xl" />
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 text-center max-w-3xl space-y-4">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#1D2922]">
+            Forum Diskusi & <span className="text-[#246B45]">Tanya Jawab</span>
           </h1>
-          <p className="mt-4 text-lg text-gray-300 max-w-3xl mx-auto">
-            Saling berbagi pengalaman, bertanya, dan belajar bersama komunitas petani dan warga.
+          <p className="text-sm sm:text-base text-[#78847B] leading-relaxed">
+            Saling berbagi pengalaman, bertanya, dan belajar bersama komunitas petani greenhouse AgriLens.
           </p>
-          <button
-            onClick={() => setShowModal(true)}
-            className="inline-block mt-8 bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105"
-          >
-            + Buat Pertanyaan
-          </button>
-        </div>
-      </section>
-
-      <div className="container mx-auto px-6 -mt-6">
-        <div className="bg-black/40 backdrop-blur-xl p-6 rounded-2xl shadow-xl">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="🔍 Cari pertanyaan atau topik..."
-            className="w-full bg-black/30 border border-gray-600 rounded-xl px-4 py-3 text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500"
-          />
-        </div>
-      </div>
-
-      <section className="container mx-auto px-6 py-16 space-y-6">
-        {loading ? (
-          <p className="text-center text-gray-400">Memuat diskusi...</p>
-        ) : filteredDiscussions.length === 0 ? (
-          <p className="text-center text-gray-400">Belum ada diskusi.</p>
-        ) : (
-          filteredDiscussions.map((item) => (
-            <div
-              key={item.id}
-              className="bg-black/40 backdrop-blur-xl p-6 rounded-2xl shadow-md border border-white/5"
-            >
-              <div className="flex flex-col md:flex-row justify-between items-start">
-                <div className="flex-1">
-                  <p className="text-gray-300">{item.content}</p>
-                  <p className="mt-2 text-xs text-gray-500 italic">
-                    Diposting pada{' '}
-                    {item.created_at
-                      ? new Date(item.created_at).toLocaleDateString('id-ID', {
-                          day: 'numeric',
-                          month: 'long',
-                          year: 'numeric',
-                        })
-                      : '-'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => toggleAnswer(item.id)}
-                className="mt-4 text-green-400 hover:text-green-300 transition-colors text-sm"
-              >
-                {openAnswers[item.id] ? 'Sembunyikan Jawaban ▲' : 'Lihat Jawaban ▼'}
-              </button>
-
-              {openAnswers[item.id] && (
-                <div className="mt-4 bg-black/30 p-4 rounded-xl">
-                  <p className="text-gray-300 italic">
-                    {item.answer ? item.answer : 'Belum ada jawaban dari admin.'}
-                  </p>
-                </div>
-              )}
-            </div>
-          ))
-        )}
-      </section>
-
-      {showModal && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[999] p-4"
-          onClick={() => setShowModal(false)}
-        >
-          <div
-            className="bg-gray-900 p-8 rounded-2xl w-full max-w-lg shadow-[0_0_40px_rgba(0,255,150,0.2)] border border-green-500/20 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl"
-            >
-              ✖
+          <div className="pt-2">
+            <button type="button" onClick={() => setShowModal(true)} className={`${BTN_PRIMARY} px-6 py-3`}>
+              <Plus className="w-4 h-4" />
+              Buat Pertanyaan
             </button>
-
-            <h2 className="text-3xl font-bold text-green-400 mb-2">Buat Pertanyaan</h2>
-            <p className="text-gray-400 mb-6 text-sm">
-              Tanyakan permasalahanmu dan bantu dapatkan jawaban dari komunitas AgriLens.
-            </p>
-
-            <form className="space-y-5" onSubmit={handleSubmit}>
-              <div>
-                <label className="text-gray-300 text-sm block mb-1">Isi Pertanyaan</label>
-                <textarea
-                  rows="4"
-                  placeholder="Tulis detail pertanyaan kamu..."
-                  value={newPost.content}
-                  onChange={(e) => setNewPost({ content: e.target.value })}
-                  required
-                  className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-gray-200 focus:ring-2 focus:ring-green-500 outline-none transition"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full bg-green-600 hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl shadow-lg shadow-green-600/20 active:scale-[0.97] transition duration-200"
-              >
-                {submitting ? 'Mengirim...' : 'Kirim Pertanyaan'}
-              </button>
-            </form>
           </div>
         </div>
+      </section>
+
+      <div className="container mx-auto px-4 sm:px-6 max-w-4xl space-y-6">
+        <div className={`${CARD_CLASS} p-4`}>
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#78847B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari pertanyaan atau topik diskusi..."
+              className={`${INPUT_CLASS} pl-10`}
+            />
+          </div>
+        </div>
+
+        <section className="space-y-4">
+          {loading ? (
+            <div className={`${CARD_CLASS} p-10 text-center text-sm text-[#78847B]`}>Memuat diskusi...</div>
+          ) : filteredDiscussions.length === 0 ? (
+            <EmptyState
+              icon={MessageSquare}
+              title="Belum ada diskusi yang sesuai"
+              description="Ajukan pertanyaan pertama Anda atau ubah kata kunci pencarian."
+            />
+          ) : (
+            filteredDiscussions.map((item) => (
+              <div
+                key={item.id}
+                className={`${CARD_CLASS} p-6 hover:border-[#246B45]/40 hover:shadow-[0_12px_30px_-8px_rgba(36,107,69,0.12)] hover:-translate-y-0.5 transition-all duration-200 space-y-3`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs text-[#78847B]">
+                    <span className="font-semibold text-[#1D2922]">
+                      {item.user?.nama || 'Anggota Komunitas'}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      {item.created_at
+                        ? new Date(item.created_at).toLocaleDateString('id-ID', {
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric',
+                          })
+                        : '-'}
+                    </span>
+                  </div>
+                  <StatusBadge tone={item.answer ? 'green' : 'amber'} className="text-[11px] py-0.5">
+                    {item.answer ? 'Sudah Dijawab' : 'Menunggu Jawaban'}
+                  </StatusBadge>
+                </div>
+
+                <p className="text-[#1D2922] text-sm sm:text-base leading-relaxed font-medium">
+                  {item.content}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => toggleAnswer(item.id)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#246B45] hover:underline cursor-pointer"
+                >
+                  {openAnswers[item.id] ? (
+                    <>
+                      Sembunyikan Jawaban <ChevronUp className="w-4 h-4" />
+                    </>
+                  ) : (
+                    <>
+                      Lihat Jawaban <ChevronDown className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+
+                {openAnswers[item.id] && (
+                  <div
+                    className={`p-4 rounded-xl border ${
+                      item.answer
+                        ? 'bg-[#DCEBDD]/45 border-[#C5DEC7]'
+                        : 'bg-[#F7F9F5] border-[#E7ECE7]'
+                    }`}
+                  >
+                    {item.answer ? (
+                      <div className="space-y-1">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#246B45] uppercase">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Jawaban Resmi Admin
+                        </span>
+                        <p className="text-sm text-[#1D2922] leading-relaxed">{item.answer}</p>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-[#78847B] italic">Belum ada jawaban dari admin.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </section>
+      </div>
+
+      {showModal && (
+        <DashboardModal
+          title="Buat Pertanyaan"
+          subtitle="Tanyakan permasalahan budidaya Anda kepada tim dan komunitas AgriLens"
+          onClose={() => setShowModal(false)}
+        >
+          <form className="space-y-4" onSubmit={handleSubmit}>
+            <div>
+              <label className={LABEL_CLASS}>Detail Pertanyaan</label>
+              <textarea
+                rows="4"
+                placeholder="Tulis detail pertanyaan kamu..."
+                value={newPost.content}
+                onChange={(e) => setNewPost({ content: e.target.value })}
+                required
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="pt-2 border-t border-[#E7ECE7] flex justify-end gap-3">
+              <button type="button" onClick={() => setShowModal(false)} className={BTN_SECONDARY}>
+                Batal
+              </button>
+              <button type="submit" disabled={submitting} className={BTN_PRIMARY}>
+                {submitting ? 'Mengirim...' : 'Kirim Pertanyaan'}
+              </button>
+            </div>
+          </form>
+        </DashboardModal>
       )}
     </div>
   );

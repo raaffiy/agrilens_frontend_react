@@ -7,14 +7,58 @@
 @layer base {
   body {
     font-family: var(--font-poppins);
-    @apply bg-gray-900 text-gray-200;
-    background-image: url('/assets/bg.png');
-    background-size: cover;
+    @apply bg-[#F7F9F5] text-[#1D2922] antialiased selection:bg-[#DCEBDD] selection:text-[#246B45];
+    background-image:
+      radial-gradient(circle at 10% 8%, rgba(220, 235, 221, 0.55), transparent 38%),
+      radial-gradient(circle at 90% 88%, rgba(206, 232, 214, 0.45), transparent 42%);
     background-attachment: fixed;
-    background-position: center;
   }
 }
 
-.backdrop-blur-xl {
-  backdrop-filter: blur(24px);
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-scale {
+  animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f7f9f5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cfdacF;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #246b45;
 }

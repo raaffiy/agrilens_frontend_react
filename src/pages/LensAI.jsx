@@ -1,181 +1,625 @@
-import { useState, useRef } from 'react';
-import API_BASE_URL from '../services/api';
+import { useState, useRef, useEffect } from 'react';
+import {
+  Camera,
+  Upload,
+  Sparkles,
+  Leaf,
+  Bug,
+  FlaskConical,
+  CheckCircle2,
+  AlertTriangle,
+  Sprout,
+  History,
+  X,
+  Aperture,
+  SlidersHorizontal,
+} from 'lucide-react';
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  BTN_SOFT,
+  CARD_CLASS,
+  EmptyState,
+  FilterPills,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  SELECT_CLASS,
+  StatusBadge,
+  SUBCARD_CLASS,
+} from '../components/dashboard/DashboardUI';
+import { apiFetch, resolveAssetUrl } from '../services/api';
+import { useApp } from '../context/useApp';
 
 const LensAI = () => {
-  const [analyzing, setAnalyzing] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const fileInputRef = useRef(null);
+  const { user, showToast } = useApp();
+  const [activeTab, setActiveTab] = useState('plant');
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setSelectedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result);
-      reader.readAsDataURL(file);
-      setResult(null);
-      setError(null);
+  // Plant Camera Vision State
+  const [analyzing, setAnalyzing] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [base64Data, setBase64Data] = useState('');
+  const [mediaType, setMediaType] = useState('image/jpeg');
+  const [plantAnalysis, setPlantAnalysis] = useState(null);
+  const [plantError, setPlantError] = useState(null);
+  const [linkedPlantId, setLinkedPlantId] = useState('');
+  const [userPlants, setUserPlants] = useState([]);
+  const [cameraOpen, setCameraOpen] = useState(false);
+
+  // Manual Soil Recommendation State
+  const [soilForm, setSoilForm] = useState({
+    soil_ph: '6.5',
+    soil_texture: 'lempung',
+    soil_moisture_level: 'lembap',
+    drainage: 'baik',
+    sunlight_exposure: 'penuh',
+    notes: '',
+  });
+  const [soilLoading, setSoilLoading] = useState(false);
+  const [soilResult, setSoilResult] = useState(null);
+  const [soilError, setSoilError] = useState(null);
+
+  // Diagnosis History
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const fileInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  };
+
+  const isVerifiedSeller =
+    user?.role === 'seller' && user?.seller_profile?.verification_status === 'approved';
+
+  useEffect(() => {
+    if (!isVerifiedSeller) {
+      return () => stopCamera();
+    }
+    let active = true;
+    apiFetch('/api/greenhouses?with_plants=1')
+      .then((res) => {
+        if (!active) return;
+        const list = [];
+        for (const gh of res.greenhouses || []) {
+          for (const p of gh.plants || []) {
+            list.push({ id: p.id, label: `${gh.name} — ${p.name}` });
+          }
+        }
+        setUserPlants(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      stopCamera();
+    };
+  }, [isVerifiedSeller]);
+
+  const loadHistory = async () => {
+    if (!user) return;
+    setHistoryLoading(true);
+    try {
+      const res = await apiFetch('/api/ai/diagnoses');
+      setHistory(res.diagnoses || []);
+    } catch {
+      setHistory([]);
+    } finally {
+      setHistoryLoading(false);
     }
   };
 
-  const handleAnalyze = async () => {
-    if (!selectedFile) {
-      setError('Silakan pilih gambar terlebih dahulu.');
+  const handleOpenCamera = async () => {
+    setPlantError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 100);
+    } catch {
+      setPlantError('Kamera tidak dapat diakses dari browser. Silakan gunakan tombol unggah foto.');
+    }
+  };
+
+  const handleCapturePhoto = () => {
+    if (!videoRef.current) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth || 640;
+    canvas.height = videoRef.current.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    setImagePreview(dataUrl);
+    setBase64Data(dataUrl.split(',')[1]);
+    setMediaType('image/jpeg');
+    setPlantAnalysis(null);
+    setPlantError(null);
+    stopCamera();
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const resStr = String(reader.result || '');
+      setImagePreview(resStr);
+      setBase64Data(resStr.split(',')[1] || '');
+      setMediaType(file.type || 'image/jpeg');
+      setPlantAnalysis(null);
+      setPlantError(null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAnalyzePlant = async () => {
+    if (!base64Data) {
+      setPlantError('Silakan ambil foto kamera atau pilih gambar terlebih dahulu.');
       return;
     }
 
     setAnalyzing(true);
-    setError(null);
-    setResult(null);
+    setPlantError(null);
+    setPlantAnalysis(null);
 
     try {
-      const base64 = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result.split(',')[1]);
-        reader.readAsDataURL(selectedFile);
-      });
-
-      const response = await fetch(`${API_BASE_URL}/api/analyze-image`, {
+      const res = await apiFetch('/api/ai/analyze-plant', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ base64, mediaType: selectedFile.type || 'image/jpeg' }),
+        body: JSON.stringify({
+          base64: base64Data,
+          mediaType,
+          plant_id: linkedPlantId ? Number(linkedPlantId) : null,
+        }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data.error?.includes('model_decommissioned')) {
-          throw new Error('Model AI yang digunakan sudah usang. Silakan hubungi admin.');
-        }
-        throw new Error(data.error || 'Server error');
-      }
-
-      if (data.text?.includes('ERROR: BUKAN_TANAMAN_ATAU_TANAH')) {
-        setError('Gambar yang diunggah harus berupa tanaman atau tanah.');
+      if (!res.analysis?.is_plant) {
+        setPlantError(res.analysis?.summary || 'Gambar tidak terdeteksi sebagai tanaman.');
       } else {
-        setResult(data.text);
+        setPlantAnalysis(res.analysis);
+        if (res.recommendation_created) {
+          showToast('Diagnosa tersimpan & rekomendasi perawatan greenhouse ditambahkan!', 'success');
+        } else {
+          showToast('Analisis tanaman selesai!', 'success');
+        }
       }
     } catch (err) {
-      console.error('AI Analysis Error:', err);
-      setError(`Terjadi kesalahan: ${err.message || 'Silakan coba lagi.'}`);
+      setPlantError(err.message || 'Gagal menganalisis foto tanaman.');
     } finally {
       setAnalyzing(false);
     }
   };
 
-  return (
-    <main className="container mx-auto px-6 py-14">
-      <div className="bg-black/40 backdrop-blur-xl border border-green-500/50 rounded-3xl p-10 shadow-2xl">
-        <h2 className="text-3xl font-bold text-center text-green-400 mb-10">
-          🔎 AgriLens AI - Analisis Tanaman & Tanah
-        </h2>
+  const handleSoilSubmit = async (e) => {
+    e.preventDefault();
+    setSoilLoading(true);
+    setSoilError(null);
+    setSoilResult(null);
 
-        <div className="border-2 border-dashed border-green-500/50 rounded-2xl p-10 text-center hover:border-green-400 transition bg-green-500/5">
-          <div className="flex flex-col items-center space-y-4">
-            {imagePreview ? (
-              <div className="relative w-full max-w-xs h-64 mx-auto rounded-xl overflow-hidden border border-green-500/30">
-                <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                <button
-                  onClick={() => {
-                    setImagePreview(null);
-                    setSelectedFile(null);
-                    setResult(null);
-                    setError(null);
-                  }}
-                  className="absolute top-2 right-2 bg-red-600 text-white rounded-full p-2 hover:bg-red-500 transition shadow-lg"
-                  title="Hapus Gambar"
-                >
-                  ✕
-                </button>
-              </div>
-            ) : (
-              <div className="w-24 h-24 rounded-full bg-green-500/10 flex items-center justify-center text-5xl border border-green-500/20">
-                🌱
+    try {
+      const res = await apiFetch('/api/ai/recommend-soil-plants', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...soilForm,
+          soil_ph: Number(soilForm.soil_ph),
+        }),
+      });
+      setSoilResult(res.result);
+      showToast('Rekomendasi tanaman berdasarkan tanah siap!', 'success');
+    } catch (err) {
+      setSoilError(err.message || 'Gagal memproses rekomendasi tanah.');
+    } finally {
+      setSoilLoading(false);
+    }
+  };
+
+  const tabOptions = [
+    { value: 'plant', label: 'AI Camera Tanaman', icon: Camera },
+    { value: 'soil', label: 'Input Data Tanah Manual', icon: SlidersHorizontal },
+    ...(user ? [{ value: 'history', label: 'Riwayat Diagnosa', icon: History }] : []),
+  ];
+
+  const handleTabChange = (val) => {
+    setActiveTab(val);
+    if (val === 'history') {
+      loadHistory();
+    }
+  };
+
+  return (
+    <main className="container mx-auto px-4 sm:px-6 py-10 max-w-6xl">
+      <div className={`${CARD_CLASS} relative overflow-hidden p-6 sm:p-10 space-y-8`}>
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#DCEBDD]/65 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-teal-100/45 blur-3xl" />
+
+        <div className="relative z-10 text-center max-w-2xl mx-auto space-y-3">
+          <h1 className="text-2xl sm:text-4xl font-bold text-[#1D2922]">
+            Diagnosa Tanaman & Rekomendasi Media
+          </h1>
+          <p className="text-sm text-[#78847B] leading-relaxed">
+            Gunakan kamera atau unggah foto untuk memeriksa kondisi daun, penyakit, dan defisiensi nutrisi. Untuk pemilihan tanaman berdasarkan tanah, gunakan form input parameter manual yang akurat.
+          </p>
+        </div>
+
+        {/* Mode Switcher */}
+        <div className="flex justify-center">
+          <FilterPills value={activeTab} onChange={handleTabChange} options={tabOptions} />
+        </div>
+
+        {/* TAB 1: PLANT VISION CAMERA */}
+        {activeTab === 'plant' && (
+          <div className="space-y-6 animate-fade-up">
+            <div className="border-2 border-dashed border-[#C5DEC7] rounded-2xl p-6 sm:p-10 text-center bg-[#F7F9F5]">
+              {cameraOpen ? (
+                <div className="max-w-md mx-auto space-y-4">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    className="w-full rounded-2xl border border-[#C5DEC7] shadow-sm bg-black"
+                  />
+                  <div className="flex justify-center gap-3">
+                    <button type="button" onClick={handleCapturePhoto} className={BTN_PRIMARY}>
+                      <Aperture className="w-4 h-4" />
+                      Ambil Foto
+                    </button>
+                    <button type="button" onClick={stopCamera} className={BTN_SECONDARY}>
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center space-y-5">
+                  {imagePreview ? (
+                    <div className="relative w-full max-w-xs h-64 rounded-2xl overflow-hidden border border-[#C5DEC7] shadow-sm bg-white">
+                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImagePreview(null);
+                          setBase64Data('');
+                          setPlantAnalysis(null);
+                          setPlantError(null);
+                        }}
+                        className="absolute top-2.5 right-2.5 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-full p-2 shadow-sm cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-20 h-20 rounded-2xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_26px_rgba(36,107,69,0.28)] flex items-center justify-center">
+                      <Sprout className="w-10 h-10" />
+                    </div>
+                  )}
+
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleFileChange}
+                    ref={fileInputRef}
+                    className="hidden"
+                  />
+
+                  {isVerifiedSeller && userPlants.length > 0 && (
+                    <div className="w-full max-w-md text-left">
+                      <label className={LABEL_CLASS}>
+                        Tautkan ke Tanaman Greenhouse (Opsional)
+                      </label>
+                      <select
+                        value={linkedPlantId}
+                        onChange={(e) => setLinkedPlantId(e.target.value)}
+                        className={`w-full ${SELECT_CLASS}`}
+                      >
+                        <option value="">-- Tidak ditautkan (Analisa umum) --</option>
+                        {userPlants.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <button type="button" onClick={handleOpenCamera} className={BTN_SECONDARY}>
+                      <Camera className="w-4 h-4 text-[#246B45]" />
+                      Buka Kamera
+                    </button>
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className={BTN_SOFT}>
+                      <Upload className="w-4 h-4" />
+                      Unggah Foto
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAnalyzePlant}
+                      disabled={analyzing || !base64Data}
+                      className={`${BTN_PRIMARY} px-6`}
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      {analyzing ? 'Menganalisis...' : 'Mulai Analisis'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {plantError && (
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium">
+                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+                <span>{plantError}</span>
               </div>
             )}
 
-            <div className="space-y-2">
-              <p className="text-gray-300 font-medium">
-                {selectedFile ? selectedFile.name : 'Klik tombol di bawah untuk memilih foto'}
-              </p>
-              <p className="text-gray-500 text-sm italic">Mendukung format JPG, PNG, WebP</p>
-            </div>
+            {plantAnalysis && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-up">
+                <div className={`${SUBCARD_CLASS} p-5 hover:border-[#C5DEC7] hover:shadow-sm transition-all`}>
+                  <div className="flex items-center gap-2 text-[#246B45] text-xs font-bold uppercase mb-1.5">
+                    <Sprout className="w-4 h-4 drop-shadow-[0_0_6px_rgba(36,107,69,0.35)]" /> Identifikasi Tanaman
+                  </div>
+                  <p className="text-lg font-bold text-[#1D2922]">{plantAnalysis.plant_name}</p>
+                </div>
 
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              ref={fileInputRef}
-              className="hidden"
-            />
+                <div className={`${SUBCARD_CLASS} p-5 hover:border-[#C5DEC7] hover:shadow-sm transition-all`}>
+                  <div className="flex items-center gap-2 text-teal-700 text-xs font-bold uppercase mb-1.5">
+                    <Leaf className="w-4 h-4 drop-shadow-[0_0_6px_rgba(13,148,136,0.35)]" /> Kondisi Daun
+                  </div>
+                  <p className="text-lg font-bold text-[#1D2922]">{plantAnalysis.leaf_condition}</p>
+                </div>
 
-            <div className="flex flex-col md:flex-row gap-4">
-              <button
-                onClick={() => fileInputRef.current.click()}
-                className="bg-white/10 hover:bg-white/20 text-white font-semibold px-6 py-3 rounded-xl transition border border-white/10"
-              >
-                {selectedFile ? 'Ganti Foto' : 'Pilih Foto'}
-              </button>
+                <div className={`${SUBCARD_CLASS} p-5 hover:border-[#C5DEC7] hover:shadow-sm transition-all`}>
+                  <div className="flex items-center gap-2 text-amber-700 text-xs font-bold uppercase mb-1.5">
+                    <Bug className="w-4 h-4 drop-shadow-[0_0_6px_rgba(217,119,6,0.35)]" /> Indikasi Penyakit / Hama
+                  </div>
+                  <p className="text-sm text-[#1D2922] leading-relaxed">{plantAnalysis.disease_indication}</p>
+                </div>
 
-              <button
-                onClick={handleAnalyze}
-                disabled={analyzing || !selectedFile}
-                className={`bg-green-600 hover:bg-green-500 text-white font-bold px-10 py-3 rounded-xl transition transform hover:scale-105 shadow-lg shadow-green-900/20 ${analyzing || !selectedFile ? 'opacity-50 cursor-not-allowed grayscale' : ''}`}
-              >
-                {analyzing ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    Menganalisis...
-                  </span>
-                ) : 'Mulai Analisis'}
-              </button>
-            </div>
-          </div>
-        </div>
+                <div className={`${SUBCARD_CLASS} p-5 hover:border-[#C5DEC7] hover:shadow-sm transition-all`}>
+                  <div className="flex items-center gap-2 text-sky-700 text-xs font-bold uppercase mb-1.5">
+                    <FlaskConical className="w-4 h-4 drop-shadow-[0_0_6px_rgba(2,132,199,0.35)]" /> Gejala Kekurangan Nutrisi
+                  </div>
+                  <p className="text-sm text-[#1D2922] leading-relaxed">{plantAnalysis.nutrient_deficiency}</p>
+                </div>
 
-        {error && (
-          <div className="mt-6 bg-red-900/30 border border-red-500/50 text-red-200 p-4 rounded-xl text-center">
-            ⚠️ {error}
+                <div className="md:col-span-2 p-6 rounded-2xl bg-[#DCEBDD]/50 border border-[#C5DEC7] space-y-3">
+                  <div className="flex items-center gap-2 text-[#246B45] font-bold">
+                    <CheckCircle2 className="w-5 h-5" />
+                    Rekomendasi Penanganan
+                  </div>
+                  <ul className="space-y-2">
+                    {(plantAnalysis.handling_recommendations || []).map((step, i) => (
+                      <li key={i} className="text-sm text-[#1D2922] flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-[#246B45] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                          {i + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {plantAnalysis.summary && (
+                    <p className="text-xs text-[#78847B] pt-2 border-t border-[#C5DEC7]">
+                      {plantAnalysis.summary}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        <div className="mt-12">
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-2xl">📝</span>
-            <h3 className="text-xl font-semibold text-green-400">Hasil Analisis AI:</h3>
-          </div>
+        {/* TAB 2: MANUAL SOIL RECOMMENDATION */}
+        {activeTab === 'soil' && (
+          <div className="space-y-6 animate-fade-up">
+            <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs sm:text-sm flex items-start gap-3">
+              <FlaskConical className="w-5 h-5 text-sky-700 shrink-0 mt-0.5" />
+              <p>
+                Rekomendasi tanaman berdasarkan tanah dihitung dari <strong>data pengukuran manual</strong> (pH tanah, tekstur, kelembapan, drainase, dan cahaya) agar hasil agronomi akurat—tidak diklaim dari analisis foto semata.
+              </p>
+            </div>
 
-          <div className={`bg-black/40 border ${result ? 'border-green-500/50 shadow-[0_0_15px_rgba(34,197,94,0.1)]' : 'border-white/10'} rounded-2xl p-8 min-h-[150px] transition-all duration-500`}>
-            {result ? (
-              <div className="text-gray-200 text-lg leading-relaxed whitespace-pre-line">
-                {result}
+            <form
+              onSubmit={handleSoilSubmit}
+              className={`${SUBCARD_CLASS} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-6`}
+            >
+              <div>
+                <label className={LABEL_CLASS}>
+                  pH Tanah: <span className="text-[#246B45] font-bold">{soilForm.soil_ph}</span>
+                </label>
+                <input
+                  type="range"
+                  min="3.5"
+                  max="9.0"
+                  step="0.1"
+                  value={soilForm.soil_ph}
+                  onChange={(e) => setSoilForm({ ...soilForm, soil_ph: e.target.value })}
+                  className="w-full accent-[#246B45] mt-2"
+                />
+                <div className="flex justify-between text-[10px] text-[#78847B] mt-1">
+                  <span>Asam (3.5)</span>
+                  <span>Netral (6.5–7.0)</span>
+                  <span>Basa (9.0)</span>
+                </div>
               </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center py-10">
-                {analyzing ? (
-                  <div className="space-y-4">
-                    <div className="flex justify-center space-x-2">
-                      <div className="w-3 h-3 bg-green-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                      <div className="w-3 h-3 bg-green-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                      <div className="w-3 h-3 bg-green-500 rounded-full animate-bounce" />
+
+              <div>
+                <label className={LABEL_CLASS}>Tekstur Tanah / Media</label>
+                <select
+                  value={soilForm.soil_texture}
+                  onChange={(e) => setSoilForm({ ...soilForm, soil_texture: e.target.value })}
+                  className={`w-full ${SELECT_CLASS}`}
+                >
+                  <option value="lempung">Lempung (Gembur)</option>
+                  <option value="berpasir">Berpasir</option>
+                  <option value="liat">Liat / Tanah Merah</option>
+                  <option value="humus">Humus / Kaya Kompos</option>
+                  <option value="cocopeat_sekam">Campuran Cocopeat & Sekam</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={LABEL_CLASS}>Kelembapan Media</label>
+                <select
+                  value={soilForm.soil_moisture_level}
+                  onChange={(e) => setSoilForm({ ...soilForm, soil_moisture_level: e.target.value })}
+                  className={`w-full ${SELECT_CLASS}`}
+                >
+                  <option value="kering">Cenderung Kering</option>
+                  <option value="lembap">Lembap Ideal</option>
+                  <option value="basah">Basah / Sering Tergenang</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={LABEL_CLASS}>Drainase</label>
+                <select
+                  value={soilForm.drainage}
+                  onChange={(e) => setSoilForm({ ...soilForm, drainage: e.target.value })}
+                  className={`w-full ${SELECT_CLASS}`}
+                >
+                  <option value="baik">Baik (Cepat Mengalir)</option>
+                  <option value="sedang">Sedang</option>
+                  <option value="buruk">Buruk (Menahan Air)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={LABEL_CLASS}>Paparan Cahaya</label>
+                <select
+                  value={soilForm.sunlight_exposure}
+                  onChange={(e) => setSoilForm({ ...soilForm, sunlight_exposure: e.target.value })}
+                  className={`w-full ${SELECT_CLASS}`}
+                >
+                  <option value="penuh">Sinar Penuh (6–8 jam)</option>
+                  <option value="parsial">Parsial / Paranet</option>
+                  <option value="teduh">Teduh</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={LABEL_CLASS}>Catatan Tambahan</label>
+                <input
+                  type="text"
+                  placeholder="Mis. polybag ukuran 30cm..."
+                  value={soilForm.notes}
+                  onChange={(e) => setSoilForm({ ...soilForm, notes: e.target.value })}
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="sm:col-span-2 lg:col-span-3 pt-2">
+                <button type="submit" disabled={soilLoading} className={`${BTN_PRIMARY} px-7 py-3`}>
+                  {soilLoading ? 'Menghitung Rekomendasi...' : 'Dapatkan Rekomendasi Tanaman'}
+                </button>
+              </div>
+            </form>
+
+            {soilError && (
+              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium">
+                {soilError}
+              </div>
+            )}
+
+            {soilResult && (
+              <div className="space-y-5 animate-fade-up">
+                <div className="p-5 rounded-2xl bg-[#DCEBDD]/50 border border-[#C5DEC7]">
+                  <p className="text-xs font-bold text-[#246B45] uppercase mb-1">Evaluasi Kondisi Tanah</p>
+                  <p className="text-sm text-[#1D2922] leading-relaxed">{soilResult.soil_summary}</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {(soilResult.recommended_plants || []).map((plant, idx) => (
+                    <div
+                      key={idx}
+                      className={`${SUBCARD_CLASS} p-5 hover:border-[#246B45]/40 transition-colors`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <h4 className="font-bold text-[#1D2922] text-base">{plant.name}</h4>
+                        <StatusBadge tone="green" className="text-[11px] py-0.5">
+                          {plant.suitability}
+                        </StatusBadge>
+                      </div>
+                      <p className="text-xs text-[#78847B] mb-2 leading-relaxed">{plant.reason}</p>
+                      <p className="text-xs text-[#246B45] font-semibold">Tips Media: {plant.media_tips}</p>
                     </div>
-                    <p className="text-green-400 animate-pulse font-medium">AI sedang meneliti foto Anda, harap tunggu...</p>
+                  ))}
+                </div>
+
+                {soilResult.soil_improvement_tips?.length > 0 && (
+                  <div className={`${SUBCARD_CLASS} p-5`}>
+                    <p className="text-sm font-bold text-[#1D2922] mb-2">Tips Perbaikan Media Tanam</p>
+                    <ul className="list-disc list-inside text-xs text-[#78847B] space-y-1">
+                      {soilResult.soil_improvement_tips.map((tip, i) => (
+                        <li key={i}>{tip}</li>
+                      ))}
+                    </ul>
                   </div>
-                ) : (
-                  <p className="text-gray-500 italic max-w-md">
-                    Hasil analisis akan muncul di sini setelah Anda mengunggah foto tanaman atau tanah dan menekan tombol analisis.
-                  </p>
                 )}
               </div>
             )}
           </div>
-        </div>
+        )}
+
+        {/* TAB 3: HISTORY */}
+        {activeTab === 'history' && (
+          <div className="space-y-4 animate-fade-up">
+            {historyLoading ? (
+              <p className="text-center text-sm text-[#78847B] py-8">Memuat riwayat diagnosa...</p>
+            ) : history.length === 0 ? (
+              <EmptyState
+                icon={History}
+                title="Belum ada riwayat diagnosa AI"
+                description="Hasil analisis foto tanaman atau rekomendasi tanah Anda akan tersimpan otomatis di sini."
+              />
+            ) : (
+              history.map((item) => (
+                <div
+                  key={item.id}
+                  className={`${SUBCARD_CLASS} p-5 flex flex-col sm:flex-row gap-4`}
+                >
+                  {item.image_path && (
+                    <img
+                      src={resolveAssetUrl(item.image_path)}
+                      alt="Diagnosis"
+                      className="w-24 h-24 rounded-xl object-cover shrink-0 border border-[#E7ECE7]"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                      <StatusBadge tone="green" className="text-[11px] py-0.5">
+                        {item.mode === 'plant_vision' ? 'AI Camera Tanaman' : 'Input Tanah Manual'}
+                      </StatusBadge>
+                      {item.plant && (
+                        <StatusBadge tone="sky" className="text-[11px] py-0.5">
+                          Greenhouse: {item.plant.name}
+                        </StatusBadge>
+                      )}
+                      <span className="text-xs text-[#78847B] ml-auto">
+                        {new Date(item.created_at).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-[#1D2922]">
+                      {item.identified_plant
+                        ? `${item.identified_plant} — ${item.leaf_condition}`
+                        : `Tanah pH ${item.input_payload?.soil_ph || '-'} (${item.input_payload?.soil_texture || '-'})`}
+                    </h4>
+                    {item.disease_indication && (
+                      <p className="text-xs text-[#78847B] mt-1">{item.disease_indication}</p>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     </main>
   );
