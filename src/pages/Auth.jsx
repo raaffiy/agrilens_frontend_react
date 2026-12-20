@@ -223,11 +223,10 @@ const Auth = () => {
                 setMode('login');
                 setError('');
               }}
-              className={`py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                mode === 'login'
+              className={`py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${mode === 'login'
                   ? 'bg-[#246B45] text-white shadow-xs'
                   : 'text-[#78847B] hover:text-[#1D2922]'
-              }`}
+                }`}
             >
               Login
             </button>
@@ -237,11 +236,10 @@ const Auth = () => {
                 setMode('register');
                 setError('');
               }}
-              className={`py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                mode === 'register'
+              className={`py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${mode === 'register'
                   ? 'bg-[#246B45] text-white shadow-xs'
                   : 'text-[#78847B] hover:text-[#1D2922]'
-              }`}
+                }`}
             >
               Daftar Akun
             </button>
@@ -297,7 +295,12 @@ const Auth = () => {
               </button>
 
               <div className={`${SUBCARD_CLASS} mt-4 p-3.5 text-xs text-[#78847B] space-y-1`}>
-                <p className="font-semibold text-[#1D2922]">Akun Demo Hasil Seeder:</p>
+                <p className="font-semibold text-[#1D2922]">Akun Demo:</p>
+                <p>
+                  • Admin:{' '}
+                  <span className="font-semibold text-yellow-700">mraafi122@gmail.com</span> /{' '}
+                  <span className="font-semibold text-[#1D2922]">qweqweqwe</span>
+                </p>
                 <p>
                   • Seller & Greenhouse:{' '}
                   <span className="font-semibold text-[#246B45]">seller@agrilens.test</span> /{' '}
@@ -321,11 +324,10 @@ const Auth = () => {
                       setFormData({ ...formData, role: 'buyer' });
                       setError('');
                     }}
-                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                      formData.role === 'buyer'
+                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${formData.role === 'buyer'
                         ? 'bg-[#DCEBDD]/70 border-[#246B45] text-[#1D2922]'
                         : 'bg-[#F7F9F5] border-[#E7ECE7] text-[#78847B] hover:border-[#C5DEC7]'
-                    }`}
+                      }`}
                   >
                     <ShoppingBag className="w-5 h-5 text-[#246B45] mb-1.5" />
                     <p className="font-bold text-sm text-[#1D2922]">Buyer</p>
@@ -337,11 +339,10 @@ const Auth = () => {
                       setFormData({ ...formData, role: 'seller' });
                       setError('');
                     }}
-                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                      formData.role === 'seller'
+                    className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${formData.role === 'seller'
                         ? 'bg-[#DCEBDD]/70 border-[#246B45] text-[#1D2922]'
                         : 'bg-[#F7F9F5] border-[#E7ECE7] text-[#78847B] hover:border-[#C5DEC7]'
-                    }`}
+                      }`}
                   >
                     <Trees className="w-5 h-5 text-[#246B45] mb-1.5" />
                     <p className="font-bold text-sm text-[#1D2922]">Seller</p>
