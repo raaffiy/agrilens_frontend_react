@@ -61,15 +61,15 @@ const SellerOrders = () => {
 
   return (
     <DashboardLayout
-      title="Pesanan Masuk & Pertemuan Gate COD"
-      subtitle="Proses pesanan pembeli, bawa tanaman ke lokasi Gate 1–4, dan konfirmasi pembayaran COD"
+      title="Pesanan Masuk & Pertemuan Lokasi COD"
+      subtitle="Proses pesanan pembeli, bawa tanaman ke titik temu area Telkom University, dan konfirmasi pembayaran COD"
     >
       <FilterPills
         className="mb-6"
         value={gateFilter}
         onChange={setGateFilter}
         options={[
-          { value: '', label: 'Semua Gate' },
+          { value: '', label: 'Semua Lokasi' },
           ...GATE_OPTIONS.map((g) => ({ value: g.code, label: g.label, icon: MapPin })),
         ]}
       />

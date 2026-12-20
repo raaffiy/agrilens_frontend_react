@@ -21,7 +21,7 @@ import {
   StatusBadge,
   SUBCARD_CLASS,
 } from '../components/dashboard/DashboardUI';
-import { apiFetch, formatRupiah, GATE_OPTIONS, resolveAssetUrl } from '../services/api';
+import { apiFetch, formatRupiah, GATE_OPTIONS, getGateMeta, resolveAssetUrl } from '../services/api';
 import { useApp } from '../context/useApp';
 
 const Marketplace = () => {
@@ -170,7 +170,7 @@ const Marketplace = () => {
         <div className="mt-4 pt-3 border-t border-[#E7ECE7] flex items-center justify-between gap-2">
           <div>
             <p className="text-base font-bold text-[#246B45]">{formatRupiah(product.price)}</p>
-            <p className="text-[11px] text-[#78847B]">per {product.unit} • COD Gate 1–4</p>
+            <p className="text-[11px] text-[#78847B]">per {product.unit} • COD Area Telkom Univ</p>
           </div>
 
           {canBuy && (
@@ -195,29 +195,33 @@ const Marketplace = () => {
       <section className={`${CARD_CLASS} relative overflow-hidden p-7 sm:p-10 bg-gradient-to-br from-white via-white to-[#DCEBDD]/45`}>
         <div className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-[#DCEBDD]/70 blur-3xl" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
+          <div className="max-w-xl space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-[#E7ECE7] text-[11px] font-semibold text-[#246B45]">
+              <MapPin className="w-3 h-3 shrink-0" />
+              <span>Area Layanan: Kawasan Telkom University & Podomoro Park</span>
+            </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#1D2922] leading-tight">
               Tanaman Sehat Langsung dari{' '}
               <span className="text-[#246B45]">Greenhouse</span>
             </h1>
             <p className="text-[#78847B] text-sm sm:text-base leading-relaxed">
               Jelajahi seluruh produk tanaman atau pilih toko greenhouse untuk melihat katalognya, tentukan titik temu{' '}
-              <strong className="text-[#1D2922]">Gate 1–4</strong>, dan bayar secara{' '}
+              <strong className="text-[#1D2922]">kawasan Telkom University</strong>, dan bayar secara{' '}
               <strong className="text-[#1D2922]">COD</strong> saat serah terima.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 shrink-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:max-w-lg shrink-0">
             {GATE_OPTIONS.map((gate) => (
               <div
                 key={gate.code}
-                className="px-4 py-3 rounded-xl bg-white/90 backdrop-blur-sm border border-[#E7ECE7] flex items-center gap-2.5 shadow-[0_4px_14px_-4px_rgba(29,41,34,0.06)] hover:-translate-y-0.5 transition-all duration-200"
+                className="px-3.5 py-2.5 rounded-xl bg-white/90 backdrop-blur-sm border border-[#E7ECE7] flex items-center gap-2.5 shadow-[0_4px_14px_-4px_rgba(29,41,34,0.06)] hover:-translate-y-0.5 transition-all duration-200"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#DCEBDD] text-[#246B45] shadow-[0_0_16px_rgba(36,107,69,0.22)] flex items-center justify-center shrink-0">
-                  <MapPin className="w-4 h-4" />
+                <div className="w-7 h-7 rounded-lg bg-[#DCEBDD] text-[#246B45] shadow-[0_0_16px_rgba(36,107,69,0.22)] flex items-center justify-center shrink-0">
+                  <MapPin className="w-3.5 h-3.5" />
                 </div>
-                <div>
-                  <p className="text-xs font-bold text-[#1D2922]">{gate.label}</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#1D2922] leading-snug">{gate.label}</p>
                   <p className="text-[10px] text-[#78847B]">Titik Temu COD</p>
                 </div>
               </div>
@@ -389,9 +393,9 @@ const Marketplace = () => {
                               </span>
                             )}
                             <span className="text-[#246B45] font-semibold">
-                              Gate COD:{' '}
+                              Lokasi COD:{' '}
                               {(s.supported_gates || GATE_OPTIONS.map((g) => g.code))
-                                .map((g) => g.replace('gate_', 'Gate '))
+                                .map((g) => getGateMeta(g).label)
                                 .join(', ')}
                             </span>
                           </div>

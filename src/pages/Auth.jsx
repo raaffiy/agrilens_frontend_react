@@ -329,7 +329,7 @@ const Auth = () => {
                   >
                     <ShoppingBag className="w-5 h-5 text-[#246B45] mb-1.5" />
                     <p className="font-bold text-sm text-[#1D2922]">Buyer</p>
-                    <p className="text-[11px] text-[#78847B]">Beli tanaman COD di Gate 1–4</p>
+                    <p className="text-[11px] text-[#78847B]">Beli tanaman COD di area Telkom University</p>
                   </button>
                   <button
                     type="button"

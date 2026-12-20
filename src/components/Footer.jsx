@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Sprout } from 'lucide-react';
+import { MapPin, Sprout } from 'lucide-react';
 
 const Footer = () => {
   return (
@@ -15,6 +15,10 @@ const Footer = () => {
                 Agri<span className="text-[#246B45]">Lens</span>
               </p>
               <p className="text-xs text-[#78847B]">Smart Greenhouse Ecosystem for a Better Future</p>
+              <p className="text-[11px] text-[#246B45] font-medium inline-flex items-center justify-center md:justify-start gap-1 mt-1">
+                <MapPin className="w-3 h-3 shrink-0" />
+                Beroperasi di kawasan Telkom University & Podomoro Park
+              </p>
             </div>
           </div>
 

@@ -44,7 +44,7 @@ const CartCheckout = () => {
         groups[sId] = {
           sellerId: sId,
           storeName: entry.product.seller?.store_name || 'Toko Greenhouse',
-          supportedGates: entry.product.seller?.supported_gates || ['gate_1', 'gate_2', 'gate_3', 'gate_4'],
+          supportedGates: entry.product.seller?.supported_gates || GATE_OPTIONS.map((g) => g.code),
           items: [],
           total: 0,
         };
@@ -57,6 +57,13 @@ const CartCheckout = () => {
 
   const activeGroup =
     groupedBySeller.find((g) => g.sellerId === selectedSellerId) || groupedBySeller[0] || null;
+
+  const availableGates = activeGroup
+    ? GATE_OPTIONS.filter((g) => activeGroup.supportedGates.includes(g.code))
+    : GATE_OPTIONS;
+  const effectiveGateCode = availableGates.some((g) => g.code === gateCode)
+    ? gateCode
+    : (availableGates[0]?.code || 'gate_1');
 
   const handleCheckout = async (e) => {
     e.preventDefault();
@@ -79,7 +86,7 @@ const CartCheckout = () => {
         method: 'POST',
         body: JSON.stringify({
           seller_id: activeGroup.sellerId,
-          gate_code: gateCode,
+          gate_code: effectiveGateCode,
           meetup_note: meetupNote || null,
           buyer_phone: buyerPhone,
           notes: notes || null,
@@ -143,7 +150,7 @@ const CartCheckout = () => {
         <EmptyState
           icon={ShoppingCart}
           title="Keranjang Belanja Kosong"
-          description="Jelajahi katalog tanaman sehat dari berbagai greenhouse dan pilih titik temu COD di Gate 1–4."
+          description="Jelajahi katalog tanaman sehat dari berbagai greenhouse dan pilih titik temu COD di kawasan Telkom University."
           action={
             <Link to="/marketplace" className={BTN_PRIMARY}>
               Lihat Katalog Tanaman
@@ -160,7 +167,7 @@ const CartCheckout = () => {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-[#1D2922]">Keranjang & Checkout COD</h1>
         <p className="text-sm text-[#78847B] mt-1">
-          Pilih lokasi pertemuan langsung di Gate 1, Gate 2, Gate 3, atau Gate 4 untuk serah terima tanaman dan pembayaran tunai (COD).
+          Pilih titik pertemuan langsung di kawasan Telkom University & Podomoro Park untuk serah terima tanaman dan pembayaran tunai (COD).
         </p>
       </div>
 
@@ -237,7 +244,7 @@ const CartCheckout = () => {
             </div>
           </div>
 
-          {/* Checkout Form (Gate 1-4 + COD) */}
+          {/* Checkout Form (Lokasi COD + Pembayaran Tunai) */}
           <form onSubmit={handleCheckout} className={`lg:col-span-5 ${CARD_CLASS} p-6 space-y-5 h-fit`}>
             <h2 className="text-lg font-bold text-[#1D2922] pb-3 border-b border-[#E7ECE7]">
               Detail Pertemuan & COD
@@ -257,10 +264,10 @@ const CartCheckout = () => {
             )}
 
             <div>
-              <label className={LABEL_CLASS}>Pilih Lokasi Pertemuan (Gate 1–4)</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {GATE_OPTIONS.filter((g) => activeGroup.supportedGates.includes(g.code)).map((gate) => {
-                  const selected = gateCode === gate.code;
+              <label className={LABEL_CLASS}>Pilih Lokasi Pertemuan COD (Kawasan Telkom University)</label>
+              <div className="grid grid-cols-1 gap-2.5">
+                {availableGates.map((gate) => {
+                  const selected = effectiveGateCode === gate.code;
                   return (
                     <button
                       key={gate.code}

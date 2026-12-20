@@ -23,7 +23,7 @@ const SellerProfile = () => {
     store_name: user?.seller_profile?.store_name || '',
     bio: user?.seller_profile?.bio || '',
     address: user?.seller_profile?.address || '',
-    supported_gates: user?.seller_profile?.supported_gates || ['gate_1', 'gate_2', 'gate_3', 'gate_4'],
+    supported_gates: user?.seller_profile?.supported_gates || GATE_OPTIONS.map((g) => g.code),
   });
   const [logoPreview, setLogoPreview] = useState(user?.seller_profile?.logo || '');
   const [logoFile, setLogoFile] = useState(null);
@@ -44,7 +44,7 @@ const SellerProfile = () => {
             store_name: p.store_name || '',
             bio: p.bio || '',
             address: p.address || '',
-            supported_gates: p.supported_gates || ['gate_1', 'gate_2', 'gate_3', 'gate_4'],
+            supported_gates: p.supported_gates || GATE_OPTIONS.map((g) => g.code),
           }));
           setLogoPreview(p.logo || '');
         }
@@ -227,7 +227,7 @@ const SellerProfile = () => {
                 </div>
                 <div>
                   <h4 className="text-base font-bold text-[#1D2922]">Informasi Toko Greenhouse</h4>
-                  <p className="text-xs text-[#78847B]">Identitas etalase Marketplace dan titik pertemuan COD Gate 1–4</p>
+                  <p className="text-xs text-[#78847B]">Identitas etalase Marketplace dan titik pertemuan COD kawasan Telkom University</p>
                 </div>
               </div>
 
@@ -283,8 +283,8 @@ const SellerProfile = () => {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Lokasi Gate Pertemuan COD yang Tersedia</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <label className={LABEL_CLASS}>Titik Lokasi Pertemuan COD yang Tersedia</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {GATE_OPTIONS.map((g) => {
                     const active = form.supported_gates.includes(g.code);
                     return (

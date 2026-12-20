@@ -58,7 +58,7 @@ const BuyerOrders = () => {
   return (
     <DashboardLayout
       title="Pesanan COD Saya"
-      subtitle="Pantau kesiapan tanaman dan lokasi pertemuan Gate 1–4 bersama Seller"
+      subtitle="Pantau kesiapan tanaman dan lokasi pertemuan COD kawasan Telkom University bersama Seller"
       actions={
         <Link to="/marketplace" className={BTN_PRIMARY}>
           <ShoppingBag className="w-4 h-4" />
@@ -92,7 +92,7 @@ const BuyerOrders = () => {
           <EmptyState
             icon={ShoppingBag}
             title="Belum ada pesanan pada kategori ini"
-            description="Jelajahi katalog tanaman greenhouse segar dari para Seller AgriLens dan pilih titik temu Gate 1–4."
+            description="Jelajahi katalog tanaman greenhouse segar dari para Seller AgriLens dan pilih titik temu COD di area Telkom University."
             action={
               <Link to="/marketplace" className={BTN_PRIMARY}>
                 <ShoppingBag className="w-4 h-4" />

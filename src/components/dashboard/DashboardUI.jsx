@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export const CARD_CLASS =
@@ -146,29 +148,64 @@ export const FilterPills = ({ options, value, onChange, className = '' }) => (
   </div>
 );
 
-export const DashboardModal = ({ title, subtitle, onClose, maxWidth = 'max-w-lg', children }) => (
-  <div className="fixed inset-0 bg-[#1D2922]/40 z-[200] flex items-center justify-center p-4">
+export const DashboardModal = ({ title, subtitle, onClose, maxWidth = 'max-w-lg', children }) => {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  const modalContent = (
     <div
-      className={`bg-white border border-[#E7ECE7] rounded-2xl w-full ${maxWidth} p-6 shadow-2xl animate-fade-scale max-h-[90vh] overflow-y-auto`}
+      className="fixed inset-0 z-[900] bg-[#1D2922]/45 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || 'Modal Formulir'}
     >
-      <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-[#E7ECE7]">
-        <div>
-          <h3 className="text-lg font-bold text-[#1D2922]">{title}</h3>
-          {subtitle && <p className="text-xs text-[#78847B] mt-0.5">{subtitle}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-xl bg-[#F7F9F5] hover:bg-[#E7ECE7] text-[#78847B] hover:text-[#1D2922] transition cursor-pointer"
-          aria-label="Tutup modal"
+      <div
+        className="min-h-full w-full flex items-center justify-center p-4 sm:p-6"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            onClose?.();
+          }
+        }}
+      >
+        <div
+          className={`bg-white border border-[#E7ECE7] rounded-2xl w-full ${maxWidth} shadow-[0_24px_60px_-15px_rgba(29,41,34,0.28)] animate-fade-scale flex flex-col max-h-[90vh] overflow-hidden`}
         >
-          <X className="w-4 h-4" />
-        </button>
+          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[#E7ECE7] shrink-0">
+            <div className="min-w-0">
+              <h3 className="text-lg font-bold text-[#1D2922]">{title}</h3>
+              {subtitle && <p className="text-xs text-[#78847B] mt-0.5">{subtitle}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-xl bg-[#F7F9F5] hover:bg-[#E7ECE7] text-[#78847B] hover:text-[#1D2922] transition shrink-0 cursor-pointer"
+              aria-label="Tutup modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="px-6 py-5 overflow-y-auto">{children}</div>
+        </div>
       </div>
-      {children}
     </div>
-  </div>
-);
+  );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
+};
 
 export const EmptyState = ({ icon: Icon, title, description, action }) => (
   <div className={`${CARD_CLASS} p-10 text-center space-y-3`}>

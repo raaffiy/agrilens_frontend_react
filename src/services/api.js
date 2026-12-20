@@ -7,27 +7,33 @@ export const API_BASE_URL = rawUrl
 export const GATE_OPTIONS = [
   {
     code: 'gate_1',
-    label: 'Gate 1',
-    title: 'Gate 1 — Gerbang Utama Greenhouse',
-    description: 'Titik temu sisi depan / area parkir utama untuk serah terima langsung & COD.',
+    label: 'Gate 1 Telkom University',
+    title: 'Gate 1 Telkom University',
+    description: 'Titik temu COD di area Gerbang 1 Telkom University.',
   },
   {
     code: 'gate_2',
-    label: 'Gate 2',
-    title: 'Gate 2 — Zona Barat / Pos Taman',
-    description: 'Titik temu sisi barat dekat pos informasi untuk transaksi COD cepat.',
+    label: 'Gate 2 Telkom University',
+    title: 'Gate 2 Telkom University',
+    description: 'Titik temu COD di area Gerbang 2 Telkom University.',
   },
   {
     code: 'gate_3',
-    label: 'Gate 3',
-    title: 'Gate 3 — Zona Timur / Loading Area',
-    description: 'Titik temu area timur dengan akses luas untuk tanaman pot besar / banyak.',
+    label: 'Gate 3 Telkom University',
+    title: 'Gate 3 Telkom University',
+    description: 'Titik temu COD di area Gerbang 3 Telkom University.',
   },
   {
-    code: 'gate_4',
-    label: 'Gate 4',
-    title: 'Gate 4 — Gerbang Selatan / Gazebo',
-    description: 'Titik temu area gazebo selatan untuk pemeriksaan kualitas tanaman & COD.',
+    code: 'indomaret_podomoro',
+    label: 'Indomaret Fresh Podomoro Park',
+    title: 'Indomaret Fresh Podomoro Park',
+    description: 'Titik temu COD langsung di area Indomaret Fresh Podomoro Park.',
+  },
+  {
+    code: 'alfamidi_podomoro',
+    label: 'Alfamidi Super Podomoro Park',
+    title: 'Alfamidi Super Podomoro Park',
+    description: 'Titik temu COD langsung di area Alfamidi Super Podomoro Park.',
   },
 ];
 

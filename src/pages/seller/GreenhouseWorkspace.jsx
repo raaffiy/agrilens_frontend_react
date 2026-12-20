@@ -602,7 +602,7 @@ const GreenhouseWorkspace = () => {
             <>
               {/* Greenhouse Info Banner */}
               <div className={`${CARD_CLASS} p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4`}>
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-bold text-[#1D2922]">{detail.name}</h3>
                     <button
@@ -636,6 +636,7 @@ const GreenhouseWorkspace = () => {
                 </div>
 
                 <FilterPills
+                  className="lg:ml-auto lg:justify-end lg:max-w-xl"
                   value={activeTab}
                   onChange={setActiveTab}
                   options={[

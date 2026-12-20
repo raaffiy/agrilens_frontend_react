@@ -38,11 +38,11 @@
 }
 
 .animate-fade-up {
-  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .animate-fade-scale {
-  animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInScale 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 ::-webkit-scrollbar {

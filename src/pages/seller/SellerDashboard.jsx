@@ -107,7 +107,7 @@ const SellerDashboard = () => {
             <StatCard
               label="Pesanan COD Berjalan"
               value={activeOrders.length}
-              sub="Pesanan menunggu serah terima di Gate 1–4"
+              sub="Pesanan menunggu serah terima di area Telkom University"
               icon={ClipboardList}
               tone="indigo"
             />

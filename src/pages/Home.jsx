@@ -49,6 +49,10 @@ const Home = () => {
         <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center animate-fade-up">
             <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7F9F5] border border-[#E7ECE7] text-xs font-medium text-[#246B45]">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>Beroperasi di kawasan Telkom University & sekitarnya</span>
+              </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#1D2922] leading-tight tracking-tight">
                 Kelola Greenhouse Cerdas, Diagnosa Tanaman, hingga Panen ke{' '}
@@ -56,7 +60,7 @@ const Home = () => {
               </h1>
 
               <p className="text-sm sm:text-base text-[#78847B] leading-relaxed max-w-2xl">
-                Platform terpadu untuk memantau pertumbuhan & lingkungan greenhouse secara terstruktur (siap IoT), menganalisis kesehatan tanaman dengan AI Camera, dan menyalurkan hasil budidaya langsung melalui titik temu COD Gate 1–4.
+                Platform terpadu untuk memantau pertumbuhan & lingkungan greenhouse secara terstruktur (siap IoT), menganalisis kesehatan tanaman dengan AI Camera, dan menyalurkan hasil budidaya langsung melalui titik temu COD di area Telkom University.
               </p>
 
               <div className="flex flex-wrap gap-3 pt-1">
@@ -88,7 +92,7 @@ const Home = () => {
                       <CheckCircle2 className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#1D2922] truncate">Monitoring Siap-IoT & COD Gate 1–4</p>
+                      <p className="text-xs font-bold text-[#1D2922] truncate">Monitoring Siap-IoT & COD Telkom University</p>
                       <p className="text-[11px] text-[#78847B] truncate">Terintegrasi dari kebun hingga pembeli</p>
                     </div>
                   </div>
@@ -123,9 +127,9 @@ const Home = () => {
               <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 shadow-[0_0_20px_rgba(2,132,199,0.22)] flex items-center justify-center mb-4">
                 <MapPin className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-[#1D2922] mb-2">Plant Marketplace Gate 1–4</h3>
+              <h3 className="text-base font-bold text-[#1D2922] mb-2">Plant Marketplace Kawasan Telkom Univ</h3>
               <p className="text-xs sm:text-sm text-[#78847B] leading-relaxed">
-                Publikasikan hasil panen greenhouse ke katalog toko. Buyer memilih lokasi pertemuan Gate 1–4 dan menyelesaikan transaksi COD langsung.
+                Publikasikan hasil panen greenhouse ke katalog toko. Buyer memilih lokasi pertemuan COD sekitar Telkom University dan Podomoro Park.
               </p>
             </div>
           </div>
@@ -143,7 +147,7 @@ const Home = () => {
                 <span className="text-[#246B45]">Latar Belakang</span> AgriLens
               </h2>
               <p className="text-[#78847B] leading-relaxed text-sm sm:text-base">
-                AgriLens lahir dari kebutuhan pengelola kebun, petani greenhouse, dan masyarakat untuk memiliki platform monitoring budidaya yang mudah diakses, terstruktur, dan terhubung langsung dengan ekosistem pasar. Dengan menggabungkan pencatatan perkembangan tanaman, pemantauan lingkungan siap-IoT, AI Camera, dan marketplace COD di titik Gate 1–4, AgriLens menciptakan alur pertanian modern dari tanam hingga panen dan transaksi.
+                AgriLens lahir dari kebutuhan pengelola kebun, petani greenhouse, dan masyarakat untuk memiliki platform monitoring budidaya yang mudah diakses, terstruktur, dan terhubung langsung dengan ekosistem pasar. Dengan menggabungkan pencatatan perkembangan tanaman, pemantauan lingkungan siap-IoT, AI Camera, dan marketplace COD di kawasan Telkom University, AgriLens menciptakan alur pertanian modern dari tanam hingga panen dan transaksi.
               </p>
             </div>
             <div className="md:col-span-5">
@@ -226,8 +230,8 @@ const Home = () => {
               },
               {
                 icon: ShieldCheck,
-                title: 'Transaksi COD Aman di Gate 1–4',
-                desc: 'Pembeli memilih titik pertemuan langsung Gate 1–4, memantau status persiapan, dan membayar tunai saat serah terima.',
+                title: 'Transaksi COD Aman di Area Telkom Univ',
+                desc: 'Pembeli memilih titik pertemuan langsung di kawasan Telkom University & Podomoro Park, memantau status persiapan, dan membayar tunai saat serah terima.',
               },
               {
                 icon: TrendingUp,
