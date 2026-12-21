@@ -48,7 +48,7 @@ const Navbar = () => {
   const isEduActive = isActive('/module') || isActive('/news') || isActive('/forum');
 
   return (
-    <header className="bg-white/95 backdrop-blur-md border-b border-[#E7ECE7] sticky top-0 z-50 shadow-[0_4px_20px_-6px_rgba(29,41,34,0.06)]">
+    <header className="liquid-glass-nav sticky top-0 z-50">
       <nav className="container mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center gap-4">
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="w-10 h-10 rounded-xl bg-[#246B45] flex items-center justify-center text-white shadow-[0_4px_16px_rgba(36,107,69,0.32)] group-hover:bg-[#1D5637] group-hover:scale-105 transition-all duration-200">
@@ -60,13 +60,13 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-1.5 p-1 rounded-2xl liquid-glass-pill">
           <Link
             to="/marketplace"
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
               isActive('/marketplace')
-                ? 'bg-[#DCEBDD] text-[#246B45]'
-                : 'text-[#78847B] hover:text-[#1D2922] hover:bg-[#F7F9F5]'
+                ? 'liquid-glass-pill-active text-[#246B45]'
+                : 'text-[#78847B] hover:text-[#1D2922] hover:bg-white/75'
             }`}
           >
             <Store className="w-4 h-4" />
@@ -75,10 +75,10 @@ const Navbar = () => {
 
           <Link
             to="/lens-ai"
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
               isActive('/lens-ai')
-                ? 'bg-[#DCEBDD] text-[#246B45]'
-                : 'text-[#78847B] hover:text-[#1D2922] hover:bg-[#F7F9F5]'
+                ? 'liquid-glass-pill-active text-[#246B45]'
+                : 'text-[#78847B] hover:text-[#1D2922] hover:bg-white/75'
             }`}
           >
             <Camera className="w-4 h-4" />
@@ -93,10 +93,10 @@ const Navbar = () => {
             <button
               type="button"
               onClick={() => setEduOpen((prev) => !prev)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer ${
                 isEduActive
-                  ? 'bg-[#DCEBDD] text-[#246B45]'
-                  : 'text-[#78847B] hover:text-[#1D2922] hover:bg-[#F7F9F5]'
+                  ? 'liquid-glass-pill-active text-[#246B45]'
+                  : 'text-[#78847B] hover:text-[#1D2922] hover:bg-white/75'
               }`}
             >
               <BookOpen className="w-4 h-4" />
@@ -106,7 +106,7 @@ const Navbar = () => {
 
             {eduOpen && (
               <div className="absolute left-0 top-full pt-2 w-60 z-50 animate-fade-scale">
-                <div className="bg-white/95 backdrop-blur-md border border-[#E7ECE7] rounded-2xl p-2 shadow-[0_16px_38px_-10px_rgba(29,41,34,0.14)] space-y-1">
+                <div className="liquid-glass-panel rounded-2xl p-2 space-y-1">
                   <Link
                     to="/module"
                     onClick={() => setEduOpen(false)}
@@ -154,7 +154,7 @@ const Navbar = () => {
           {(!user || user.role === 'buyer') && (
             <Link
               to="/cart"
-              className="relative p-2.5 rounded-xl bg-[#F7F9F5] hover:bg-[#DCEBDD]/70 border border-[#E7ECE7] text-[#1D2922] hover:text-[#246B45] transition-colors"
+              className="relative p-2.5 rounded-xl liquid-glass-pill hover:bg-[#DCEBDD]/70 text-[#1D2922] hover:text-[#246B45] transition-all duration-200 hover:-translate-y-0.5"
               title="Keranjang Belanja"
             >
               <ShoppingCart className="w-5 h-5" />
@@ -217,7 +217,7 @@ const Navbar = () => {
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className="lg:hidden bg-white border-t border-[#E7ECE7] px-5 py-4 space-y-1.5 animate-fade-up">
+        <div className="lg:hidden liquid-glass-panel border-t border-white/80 px-5 py-4 space-y-1.5 animate-fade-up">
           <Link
             to="/marketplace"
             onClick={() => setIsOpen(false)}

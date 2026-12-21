@@ -10,24 +10,32 @@ import {
   ArrowRight,
   Camera,
   MapPin,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Video,
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import {
   BTN_PRIMARY,
   BTN_SECONDARY,
+  CARD_CLASS,
   EmptyState,
+  ImageLightboxModal,
   SectionCard,
   StatCard,
   StatusBadge,
   SUBCARD_CLASS,
 } from '../../components/dashboard/DashboardUI';
-import { apiFetch, formatRupiah, getGateMeta, ORDER_STATUS_META } from '../../services/api';
+import { apiFetch, formatRupiah, getGateMeta, ORDER_STATUS_META, resolveAssetUrl } from '../../services/api';
 
 const SellerDashboard = () => {
   const [greenhouses, setGreenhouses] = useState([]);
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeGhIndex, setActiveGhIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -49,6 +57,11 @@ const SellerDashboard = () => {
   const completedRevenue = orders
     .filter((o) => o.status === 'completed')
     .reduce((s, o) => s + (o.total_amount || 0), 0);
+
+  const safeGhIndex = greenhouses.length > 0 ? Math.min(activeGhIndex, greenhouses.length - 1) : 0;
+  const activeGh = greenhouses[safeGhIndex] || null;
+  const prevGh = () => setActiveGhIndex((prev) => (prev - 1 + greenhouses.length) % greenhouses.length);
+  const nextGh = () => setActiveGhIndex((prev) => (prev + 1) % greenhouses.length);
 
   return (
     <DashboardLayout
@@ -118,6 +131,124 @@ const SellerDashboard = () => {
               icon={Banknote}
               tone="green"
             />
+          </div>
+
+          {/* Wide Horizontal Greenhouse Image Showcase */}
+          <div className={`${CARD_CLASS} p-5 space-y-4`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_16px_rgba(36,107,69,0.20)] flex items-center justify-center shrink-0">
+                  <Video className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-[#1D2922] truncate">
+                    Visual Unit Greenhouse
+                  </h3>
+                  <p className="text-xs text-[#78847B] truncate">
+                    Tampilan kondisi setiap blok greenhouse (persiapan fitur live streaming)
+                  </p>
+                </div>
+              </div>
+
+              {greenhouses.length > 1 && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={prevGh}
+                    className="p-2 rounded-xl bg-[#F7F9F5] hover:bg-[#DCEBDD] border border-[#E7ECE7] text-[#1D2922] hover:text-[#246B45] transition cursor-pointer"
+                    aria-label="Blok greenhouse sebelumnya"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="px-3 py-1 rounded-full bg-[#DCEBDD]/70 border border-[#C5DEC7] text-xs font-bold text-[#246B45]">
+                    {safeGhIndex + 1} / {greenhouses.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={nextGh}
+                    className="p-2 rounded-xl bg-[#F7F9F5] hover:bg-[#DCEBDD] border border-[#E7ECE7] text-[#1D2922] hover:text-[#246B45] transition cursor-pointer"
+                    aria-label="Blok greenhouse berikutnya"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {activeGh ? (
+              <>
+                {activeGh.image ? (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(true)}
+                    className="group relative w-full h-52 sm:h-64 lg:h-72 rounded-2xl overflow-hidden border border-[#E7ECE7] bg-[#F7F9F5] text-left cursor-zoom-in block"
+                  >
+                    <img
+                      src={resolveAssetUrl(activeGh.image)}
+                      alt={activeGh.name}
+                      className="w-full h-full object-cover group-hover:scale-[1.015] transition-transform duration-500"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D2922]/70 via-transparent to-black/10" />
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full liquid-glass-pill text-[11px] font-semibold text-[#246B45]">
+                      <Video className="w-3.5 h-3.5" />
+                      Preview Kondisi • Siap Live Stream
+                    </span>
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full liquid-glass-pill text-[11px] font-semibold text-[#1D2922] group-hover:bg-white transition-colors">
+                      <Maximize2 className="w-3.5 h-3.5 text-[#246B45]" />
+                      Perbesar
+                    </span>
+                    <div className="absolute bottom-3.5 left-4 right-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-white">
+                      <div className="min-w-0">
+                        <p className="text-base font-bold truncate">{activeGh.name}</p>
+                        <p className="text-xs text-white/85 truncate">{activeGh.location}</p>
+                      </div>
+                      {activeGh.latest_environment_log && (
+                        <span className="px-2.5 py-1 rounded-lg bg-black/35 backdrop-blur-md border border-white/20 text-[11px] font-medium shrink-0">
+                          Suhu {activeGh.latest_environment_log.temperature_c}°C • Kelembapan{' '}
+                          {activeGh.latest_environment_log.air_humidity_pct}% • pH{' '}
+                          {activeGh.latest_environment_log.soil_ph}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                ) : (
+                  <div className="w-full h-40 rounded-2xl border-2 border-dashed border-[#C5DEC7] bg-[#F7F9F5] flex flex-col items-center justify-center text-center px-4 gap-2">
+                    <Trees className="w-7 h-7 text-[#246B45]/70" />
+                    <p className="text-sm font-bold text-[#1D2922]">{activeGh.name}</p>
+                    <p className="text-xs text-[#78847B]">
+                      Belum ada gambar pada unit ini. Unggah gambar di menu Greenhouse Saya.
+                    </p>
+                  </div>
+                )}
+
+                {greenhouses.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {greenhouses.map((gh, idx) => (
+                      <button
+                        key={gh.id}
+                        type="button"
+                        onClick={() => setActiveGhIndex(idx)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                          idx === safeGhIndex
+                            ? 'liquid-glass-pill-active text-[#246B45]'
+                            : 'bg-[#F7F9F5] border border-[#E7ECE7] text-[#78847B] hover:text-[#1D2922]'
+                        }`}
+                      >
+                        <Trees className="w-3.5 h-3.5" />
+                        <span className="truncate max-w-[180px]">{gh.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="w-full rounded-2xl border border-dashed border-[#C5DEC7] bg-[#F7F9F5] p-6 text-center space-y-2">
+                <p className="text-sm font-semibold text-[#1D2922]">Belum ada unit greenhouse</p>
+                <p className="text-xs text-[#78847B]">
+                  Tambahkan unit greenhouse beserta gambar kondisinya di menu Greenhouse Saya.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -222,6 +353,16 @@ const SellerDashboard = () => {
             </SectionCard>
           </div>
         </div>
+      )}
+
+      {lightboxOpen && activeGh?.image && (
+        <ImageLightboxModal
+          src={resolveAssetUrl(activeGh.image)}
+          title={activeGh.name}
+          subtitle={activeGh.location}
+          badge="Preview Kondisi • Siap Live Stream"
+          onClose={() => setLightboxOpen(false)}
+        />
       )}
     </DashboardLayout>
   );

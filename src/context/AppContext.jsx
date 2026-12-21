@@ -184,12 +184,12 @@ export const AppProvider = ({ children }) => {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto animate-fade-up flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white border shadow-[0_8px_24px_rgba(29,41,34,0.10)] text-[#1D2922] ${
+            className={`pointer-events-auto animate-fade-up flex items-center gap-3 px-4 py-3.5 rounded-2xl liquid-glass-panel text-[#1D2922] ${
               toast.type === 'error'
-                ? 'border-rose-200'
+                ? '!border-rose-200'
                 : toast.type === 'info'
-                  ? 'border-sky-200'
-                  : 'border-[#DCEBDD]'
+                  ? '!border-sky-200'
+                  : '!border-[#C5DEC7]'
             }`}
           >
             <span

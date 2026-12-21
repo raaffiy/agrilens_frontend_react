@@ -49,7 +49,7 @@ const Home = () => {
         <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center animate-fade-up">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7F9F5] border border-[#E7ECE7] text-xs font-medium text-[#246B45]">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full liquid-glass-pill text-xs font-semibold text-[#246B45]">
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span>Beroperasi di kawasan Telkom University & sekitarnya</span>
               </div>
@@ -86,7 +86,7 @@ const Home = () => {
                   alt="Smart Greenhouse AgriLens"
                   className="w-full h-72 sm:h-88 object-cover"
                 />
-                <div className="absolute bottom-4 left-4 right-4 bg-white/85 backdrop-blur-md border border-white/80 rounded-2xl p-3.5 shadow-[0_10px_28px_-6px_rgba(29,41,34,0.14)] flex items-center justify-between gap-3">
+                <div className="absolute bottom-4 left-4 right-4 liquid-glass rounded-2xl p-3.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-[#DCEBDD] text-[#246B45] shadow-[0_0_16px_rgba(36,107,69,0.25)] flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-4 h-4" />

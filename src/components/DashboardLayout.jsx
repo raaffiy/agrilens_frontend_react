@@ -66,7 +66,7 @@ const DashboardLayout = ({ title, subtitle, actions, children }) => {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-[150] w-72 bg-white border-r border-[#E7ECE7] p-5 flex flex-col transition-transform duration-300 xl:translate-x-0 xl:sticky xl:top-0 xl:h-screen ${
+        className={`fixed inset-y-0 left-0 z-[150] w-72 liquid-glass-panel border-r border-[#E7ECE7]/80 p-5 flex flex-col transition-transform duration-300 xl:translate-x-0 xl:sticky xl:top-0 xl:h-screen ${
           sidebarOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'
         }`}
       >
@@ -119,8 +119,8 @@ const DashboardLayout = ({ title, subtitle, actions, children }) => {
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${
                   active
-                    ? 'bg-[#DCEBDD] text-[#246B45] font-semibold shadow-[0_2px_10px_-2px_rgba(36,107,69,0.18)]'
-                    : 'text-[#78847B] hover:text-[#1D2922] hover:bg-[#F7F9F5] font-medium'
+                    ? 'liquid-glass-pill-active text-[#246B45] font-semibold'
+                    : 'text-[#78847B] hover:text-[#1D2922] hover:bg-white/75 font-medium'
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#246B45]' : 'text-[#78847B]'}`} />
@@ -150,7 +150,7 @@ const DashboardLayout = ({ title, subtitle, actions, children }) => {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E7ECE7] shadow-[0_4px_16px_-8px_rgba(29,41,34,0.06)] px-4 sm:px-6 lg:px-8 py-4">
+        <header className="sticky top-0 z-30 liquid-glass-nav px-4 sm:px-6 lg:px-8 py-4">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button

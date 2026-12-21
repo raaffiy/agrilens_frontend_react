@@ -489,6 +489,26 @@ const LensAI = () => {
                     className="hidden"
                   />
 
+                  {isVerifiedSeller && userPlants.length > 0 && (
+                    <div className="w-full max-w-md text-left">
+                      <label className={LABEL_CLASS}>
+                        Tautkan ke Tanaman Greenhouse (Opsional — untuk Rekomendasi Perawatan)
+                      </label>
+                      <select
+                        value={linkedPlantId}
+                        onChange={(e) => setLinkedPlantId(e.target.value)}
+                        className={SELECT_CLASS + ' w-full'}
+                      >
+                        <option value="">-- Umum / Tidak ditautkan --</option>
+                        {userPlants.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap justify-center gap-3">
                     <button type="button" onClick={handleOpenCamera} className={BTN_SECONDARY}>
                       <Camera className="w-4 h-4 text-[#246B45]" />

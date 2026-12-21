@@ -62,7 +62,7 @@ export const StatusBadge = ({ children, tone = 'green', className = '' }) => (
 
 export const StatCard = ({ label, value, sub, icon: Icon, tone = 'green', className = '' }) => (
   <div
-    className={`${CARD_CLASS} p-5 flex items-start justify-between gap-4 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-8px_rgba(36,107,69,0.12)] ${className}`}
+    className={`${CARD_CLASS} bg-gradient-to-br from-white via-white to-[#F7F9F5]/85 p-5 flex items-start justify-between gap-4 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-8px_rgba(36,107,69,0.14)] ${className}`}
   >
     <div className="min-w-0">
       <p className="text-xs font-semibold text-[#78847B] tracking-wide uppercase">{label}</p>
@@ -71,7 +71,7 @@ export const StatCard = ({ label, value, sub, icon: Icon, tone = 'green', classN
     </div>
     {Icon && (
       <div
-        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-300 ${
+        className={`w-11 h-11 rounded-xl border border-white/85 flex items-center justify-center shrink-0 transition-transform duration-300 ${
           ICON_TONE_CLASSES[tone] || ICON_TONE_CLASSES.green
         }`}
       >
@@ -125,10 +125,10 @@ export const FilterPills = ({ options, value, onChange, className = '' }) => (
           key={String(opt.value)}
           type="button"
           onClick={() => onChange(opt.value)}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
             active
-              ? 'bg-[#DCEBDD] text-[#246B45] border-[#C5DEC7]'
-              : 'bg-white text-[#78847B] border-[#E7ECE7] hover:bg-[#F7F9F5] hover:text-[#1D2922]'
+              ? 'liquid-glass-pill-active text-[#246B45]'
+              : 'liquid-glass-pill text-[#78847B] hover:bg-white hover:text-[#1D2922]'
           }`}
         >
           {Icon && <Icon className="w-3.5 h-3.5" />}
@@ -168,7 +168,7 @@ export const DashboardModal = ({ title, subtitle, onClose, maxWidth = 'max-w-lg'
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[900] bg-[#1D2922]/45 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[900] bg-[#1D2922]/38 backdrop-blur-md overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Modal Formulir'}
@@ -182,9 +182,9 @@ export const DashboardModal = ({ title, subtitle, onClose, maxWidth = 'max-w-lg'
         }}
       >
         <div
-          className={`bg-white border border-[#E7ECE7] rounded-2xl w-full ${maxWidth} shadow-[0_24px_60px_-15px_rgba(29,41,34,0.28)] animate-fade-scale flex flex-col max-h-[90vh] overflow-hidden`}
+          className={`liquid-glass-panel rounded-3xl w-full ${maxWidth} animate-fade-scale flex flex-col max-h-[90vh] overflow-hidden`}
         >
-          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-[#E7ECE7] shrink-0">
+          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 bg-gradient-to-r from-white/85 via-[#DCEBDD]/30 to-white/85 border-b border-[#E7ECE7]/80 shrink-0">
             <div className="min-w-0">
               <h3 className="text-lg font-bold text-[#1D2922]">{title}</h3>
               {subtitle && <p className="text-xs text-[#78847B] mt-0.5">{subtitle}</p>}
@@ -192,13 +192,13 @@ export const DashboardModal = ({ title, subtitle, onClose, maxWidth = 'max-w-lg'
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl bg-[#F7F9F5] hover:bg-[#E7ECE7] text-[#78847B] hover:text-[#1D2922] transition shrink-0 cursor-pointer"
+              className="p-1.5 rounded-xl bg-white/80 hover:bg-[#DCEBDD]/70 border border-[#E7ECE7] text-[#78847B] hover:text-[#1D2922] transition shrink-0 cursor-pointer"
               aria-label="Tutup modal"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="px-6 py-5 overflow-y-auto">{children}</div>
+          <div className="px-6 py-5 overflow-y-auto bg-white/95">{children}</div>
         </div>
       </div>
     </div>
@@ -247,5 +247,78 @@ export const HorizontalBarChart = ({ items, valueFormatter = (v) => v }) => {
       })}
     </div>
   );
+};
+
+export const ImageLightboxModal = ({ src, title, subtitle, badge, onClose }) => {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  if (!src) return null;
+
+  const content = (
+    <div
+      className="fixed inset-0 z-[950] bg-[#1D2922]/72 backdrop-blur-xl animate-fade-scale flex flex-col items-center justify-center p-4 sm:p-8"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || 'Pratinjau Gambar Layar Penuh'}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose?.();
+        }
+      }}
+    >
+      <div className="max-w-5xl w-full flex items-center justify-between gap-4 mb-3">
+        <div className="min-w-0">
+          {badge && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-semibold mb-1.5">
+              {badge}
+            </span>
+          )}
+          {title && <h3 className="text-base sm:text-lg font-bold text-white truncate">{title}</h3>}
+          {subtitle && <p className="text-xs text-white/80 truncate">{subtitle}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/90 hover:bg-white text-[#1D2922] text-xs font-bold shadow-[0_8px_24px_rgba(0,0,0,0.28)] transition cursor-pointer shrink-0"
+          aria-label="Tutup tampilan penuh"
+        >
+          <X className="w-4 h-4" />
+          Tutup
+        </button>
+      </div>
+
+      <div
+        className="max-w-5xl w-full flex-1 min-h-0 flex items-center justify-center"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            onClose?.();
+          }
+        }}
+      >
+        <img
+          src={src}
+          alt={title || 'Gambar Greenhouse'}
+          className="max-w-full max-h-[82vh] object-contain rounded-3xl border border-white/30 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.5)] bg-black/20"
+        />
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };
 

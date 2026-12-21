@@ -17,6 +17,9 @@ import {
   Edit3,
   Trash2,
   History,
+  Upload,
+  Video,
+  Maximize2,
 } from 'lucide-react';
 import DashboardLayout from '../../components/DashboardLayout';
 import {
@@ -29,6 +32,7 @@ import {
   EmptyState,
   FILE_INPUT_CLASS,
   FilterPills,
+  ImageLightboxModal,
   INPUT_CLASS,
   LABEL_CLASS,
   SELECT_CLASS,
@@ -45,10 +49,16 @@ const GreenhouseWorkspace = () => {
   const [detail, setDetail] = useState(null);
   const [activeTab, setActiveTab] = useState('plants');
   const [loading, setLoading] = useState(true);
+  const [zoomedImageOpen, setZoomedImageOpen] = useState(false);
 
   // Modals
   const [showGhModal, setShowGhModal] = useState(false);
   const [editingGhId, setEditingGhId] = useState(null);
+  const [ghImageFile, setGhImageFile] = useState(null);
+  const [ghImagePreview, setGhImagePreview] = useState('');
+  const [ghExistingImage, setGhExistingImage] = useState('');
+  const [ghImageError, setGhImageError] = useState('');
+  const [ghSaving, setGhSaving] = useState(false);
   const [ghForm, setGhForm] = useState({
     name: '',
     location: '',
@@ -183,8 +193,48 @@ const GreenhouseWorkspace = () => {
     };
   }, [selectedId, showToast]);
 
+  const resetGhImage = (existingPath = '') => {
+    setGhImageFile(null);
+    setGhExistingImage(existingPath);
+    setGhImagePreview((prev) => {
+      if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return existingPath ? resolveAssetUrl(existingPath) : '';
+    });
+    setGhImageError('');
+  };
+
+  const closeGhModal = () => {
+    resetGhImage('');
+    setShowGhModal(false);
+  };
+
+  const handleGhImageChange = (file) => {
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      const msg = 'Format gambar harus JPEG, JPG, PNG, atau WEBP.';
+      setGhImageError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      const msg = 'Ukuran gambar Unit Greenhouse maksimal 5 MB.';
+      setGhImageError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
+    setGhImageFile(file);
+    setGhImageError('');
+    setGhImagePreview((prev) => {
+      if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+  };
+
   const openCreateGreenhouse = () => {
     setEditingGhId(null);
+    resetGhImage('');
     setGhForm({
       name: '',
       location: '',
@@ -202,6 +252,7 @@ const GreenhouseWorkspace = () => {
 
   const openEditGreenhouse = (gh) => {
     setEditingGhId(gh.id);
+    resetGhImage(gh.image || '');
     setGhForm({
       name: gh.name || '',
       location: gh.location || '',
@@ -219,17 +270,41 @@ const GreenhouseWorkspace = () => {
 
   const handleSaveGreenhouse = async (e) => {
     e.preventDefault();
+    if (!ghImageFile && !ghExistingImage) {
+      const msg = 'Gambar Unit Greenhouse wajib diunggah sebelum menyimpan.';
+      setGhImageError(msg);
+      showToast(msg, 'error');
+      return;
+    }
+
+    setGhSaving(true);
     try {
-      const payload = {
-        ...ghForm,
-        area_m2: ghForm.area_m2 ? Number(ghForm.area_m2) : null,
-      };
+      const fd = new FormData();
+      if (editingGhId) fd.append('_method', 'PUT');
+      fd.append('name', ghForm.name.trim());
+      fd.append('location', ghForm.location.trim());
+      if (ghForm.area_m2 !== '' && ghForm.area_m2 !== null) {
+        fd.append('area_m2', String(Number(ghForm.area_m2)));
+      }
+      if (ghForm.description) {
+        fd.append('description', ghForm.description);
+      }
+      fd.append('target_temp_min', String(ghForm.target_temp_min || 20));
+      fd.append('target_temp_max', String(ghForm.target_temp_max || 32));
+      fd.append('target_humidity_min', String(ghForm.target_humidity_min || 55));
+      fd.append('target_humidity_max', String(ghForm.target_humidity_max || 85));
+      fd.append('target_ph_min', String(ghForm.target_ph_min || 5.5));
+      fd.append('target_ph_max', String(ghForm.target_ph_max || 7.0));
+      if (ghImageFile) {
+        fd.append('image', ghImageFile);
+      }
+
       const res = await apiFetch(editingGhId ? `/api/greenhouses/${editingGhId}` : '/api/greenhouses', {
-        method: editingGhId ? 'PUT' : 'POST',
-        body: JSON.stringify(payload),
+        method: 'POST',
+        body: fd,
       });
       showToast(editingGhId ? 'Greenhouse berhasil diperbarui!' : 'Greenhouse berhasil ditambahkan!', 'success');
-      setShowGhModal(false);
+      closeGhModal();
       await fetchGreenhouses();
       if (editingGhId) {
         await fetchDetail(editingGhId);
@@ -237,7 +312,9 @@ const GreenhouseWorkspace = () => {
         setSelectedId(res.greenhouse.id);
       }
     } catch (err) {
-      showToast(err.message, 'error');
+      showToast(err.message || 'Gagal menyimpan Unit Greenhouse.', 'error');
+    } finally {
+      setGhSaving(false);
     }
   };
 
@@ -600,7 +677,55 @@ const GreenhouseWorkspace = () => {
 
           {detail && (
             <>
-              {/* Greenhouse Info Banner */}
+              {/* Greenhouse Visual Showcase (Below FilterPills, Above Detail) */}
+              {detail.image ? (
+                <button
+                  type="button"
+                  onClick={() => setZoomedImageOpen(true)}
+                  className="group relative w-full h-52 sm:h-64 lg:h-72 rounded-2xl overflow-hidden border border-[#E7ECE7] bg-[#F7F9F5] shadow-[0_10px_28px_-8px_rgba(29,41,34,0.10)] hover:shadow-[0_16px_38px_-10px_rgba(36,107,69,0.18)] transition-all duration-300 text-left cursor-zoom-in block"
+                >
+                  <img
+                    src={resolveAssetUrl(detail.image)}
+                    alt={detail.name}
+                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D2922]/65 via-transparent to-black/10" />
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full liquid-glass-pill text-[11px] font-semibold text-[#246B45]">
+                    <Video className="w-3.5 h-3.5" />
+                    Preview Kondisi • Siap Live Stream
+                  </span>
+                  <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full liquid-glass-pill text-[11px] font-semibold text-[#1D2922] group-hover:bg-white transition-colors">
+                    <Maximize2 className="w-3.5 h-3.5 text-[#246B45]" />
+                    Perbesar
+                  </span>
+                  <div className="absolute bottom-3.5 left-4 right-4 text-white">
+                    <p className="text-sm sm:text-base font-bold leading-snug truncate">{detail.name}</p>
+                    <p className="text-xs text-white/85 truncate">{detail.location}</p>
+                  </div>
+                </button>
+              ) : (
+                <div className="w-full rounded-2xl border-2 border-dashed border-[#C5DEC7] bg-white/85 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 text-center sm:text-left">
+                    <div className="w-11 h-11 rounded-xl bg-[#DCEBDD] text-[#246B45] flex items-center justify-center shrink-0">
+                      <Video className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-[#1D2922]">Unit ini belum memiliki gambar preview</p>
+                      <p className="text-xs text-[#78847B]">Unggah gambar kondisi greenhouse untuk persiapan fitur live streaming.</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openEditGreenhouse(detail)}
+                    className={`${BTN_SOFT} shrink-0`}
+                  >
+                    <Upload className="w-4 h-4" />
+                    Unggah Gambar
+                  </button>
+                </div>
+              )}
+
+              {/* Greenhouse Info Banner (Clean Detail Only) */}
               <div className={`${CARD_CLASS} p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1130,14 +1255,67 @@ const GreenhouseWorkspace = () => {
         </div>
       )}
 
+      {zoomedImageOpen && detail?.image && (
+        <ImageLightboxModal
+          src={resolveAssetUrl(detail.image)}
+          title={detail.name}
+          subtitle={`${detail.location}${detail.area_m2 ? ` • ${detail.area_m2} m²` : ''}`}
+          badge="Preview Kondisi • Siap Live Stream"
+          onClose={() => setZoomedImageOpen(false)}
+        />
+      )}
+
       {/* MODAL: CREATE / EDIT GREENHOUSE */}
       {showGhModal && (
         <DashboardModal
           title={editingGhId ? 'Edit Unit Greenhouse' : 'Tambah Unit Greenhouse'}
-          subtitle="Atur informasi unit serta ambang batas suhu dan pH optimal"
-          onClose={() => setShowGhModal(false)}
+          subtitle="Lengkapi Informasi Unit Greenhouse Anda"
+          onClose={closeGhModal}
         >
           <form onSubmit={handleSaveGreenhouse} className="space-y-4">
+            <div>
+              <label className={LABEL_CLASS}>
+                Upload Gambar Greenhouse <span className="text-rose-600">*</span>
+              </label>
+              <p className="text-[11px] text-[#78847B] mb-2">
+                Upload Gambar Greenhouse Anda (JPG, PNG, WEBP • Maks. 5 MB).
+              </p>
+
+              {ghImagePreview ? (
+                <div className="relative rounded-2xl overflow-hidden border border-[#C5DEC7] bg-[#F7F9F5] mb-2.5">
+                  <img
+                    src={ghImagePreview}
+                    alt="Preview Unit Greenhouse"
+                    className="w-full h-44 object-cover"
+                  />
+                  <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg liquid-glass-pill text-[11px] font-semibold text-[#246B45] inline-flex items-center gap-1">
+                    <Video className="w-3.5 h-3.5" />
+                    {ghImageFile ? 'Gambar Baru Siap Disimpan' : 'Gambar Unit Saat Ini'}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-[#C5DEC7] bg-[#F7F9F5] py-6 px-4 text-center mb-2.5">
+                  <Upload className="w-6 h-6 text-[#246B45] mx-auto mb-1.5" />
+                  <p className="text-xs font-semibold text-[#1D2922]">
+                    Belum ada gambar Unit Greenhouse dipilih
+                  </p>
+                  <p className="text-[11px] text-[#78847B] mt-0.5">
+                    Pilih file gambar di bawah sebelum menyimpan
+                  </p>
+                </div>
+              )}
+
+              <input
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                onChange={(e) => handleGhImageChange(e.target.files?.[0] || null)}
+                className={FILE_INPUT_CLASS}
+              />
+              {ghImageError && (
+                <p className="text-xs font-semibold text-rose-600 mt-1.5">{ghImageError}</p>
+              )}
+            </div>
+
             <div>
               <label className={LABEL_CLASS}>Nama Greenhouse</label>
               <input
@@ -1212,11 +1390,11 @@ const GreenhouseWorkspace = () => {
               </div>
             </div>
             <div className="pt-2 flex justify-end gap-3 border-t border-[#E7ECE7]">
-              <button type="button" onClick={() => setShowGhModal(false)} className={BTN_SECONDARY}>
+              <button type="button" onClick={closeGhModal} className={BTN_SECONDARY}>
                 Batal
               </button>
-              <button type="submit" className={BTN_PRIMARY}>
-                Simpan Greenhouse
+              <button type="submit" disabled={ghSaving} className={BTN_PRIMARY}>
+                {ghSaving ? 'Menyimpan...' : 'Simpan Greenhouse'}
               </button>
             </div>
           </form>
